@@ -64,7 +64,7 @@ def _is_empty_archive(entry: os.DirEntry, suffix: str) -> bool:
         try:
             with open(entry.path, "rb") as fh:
                 data = zstandard.ZstdDecompressor().stream_reader(fh).read(4096)
-        except zstandard.ZstdError:
+        except (zstandard.ZstdError, PermissionError):
             return False
         except OSError:
             return True

@@ -305,5 +305,28 @@ def test_missing_recent_days_count_as_zero_in_density(tmp_path):
     assert cov["ok"] is False
 
 
+def test_unreadable_lockbox_archive_not_dropped_as_empty(tmp_path, monkeypatch):
+    from kalshi_lab.data import coverage as cov_mod
+
+    now = datetime(2026, 12, 21, 12, 0, tzinfo=UTC)
+    lb = datetime(2026, 11, 1, tzinfo=UTC)
+    _populate_series(
+        tmp_path, "KXBTC15M", date(2026, 10, 1), date(2026, 12, 20),
+        markets_per_day=96, spot_stream="binance_btcusdt", spot_end=date(2026, 12, 20),
+    )
+    real_open = open
+
+    def deny_lockbox(path, *args, **kwargs):
+        if "2026-12-" in str(path):
+            raise PermissionError("lockbox protected")
+        return real_open(path, *args, **kwargs)
+
+    monkeypatch.setattr("builtins.open", deny_lockbox)
+    cov = cov_mod.series_coverage("KXBTC15M", data_root=tmp_path, as_of=now, lockbox_start=lb)
+    assert cov["status"] == "ok"
+    assert cov["kalshi"]["last_day"] == "2026-12-20"
+
+
+
 
 
