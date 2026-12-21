@@ -170,6 +170,19 @@ def test_expanded_weather_single_market_signals(repo, monkeypatch, name, books, 
     assert [f.side for f in result.fills] == [side]
 
 
+def test_weather_depth_pressure_restarts_after_one_sided_book(repo, monkeypatch):
+    monkeypatch.setattr(sd, "ROOT", repo)
+    monkeypatch.chdir(repo)
+    candidate = next(c for c in loop.ideas() if c["class"] == "WeatherDepthPressure")
+    loop.prepare(candidate)
+    events = [MarketInfo(1, "W", "KXHIGHNY", 0, 5000 * NS, None)]
+    events.extend(BookSnapshot(t * NS, "W", {490: 50}, {490: 5} if t != 30 else {})
+                  for t in (2, 4, 30, 65, 68, 120, 128))
+    result = Engine(load_strategy(candidate["slug"])(), events, SimExchange(), cash=1000).run()
+    assert [f.side for f in result.fills] == [Side.BUY]
+    assert result.fills[0].ts >= 126 * NS
+
+
 @pytest.mark.parametrize("complete", [True, False])
 def test_weather_ladder_requires_exhaustive_nonoverlapping_brackets(repo, monkeypatch, complete):
     monkeypatch.setattr(sd, "ROOT", repo)

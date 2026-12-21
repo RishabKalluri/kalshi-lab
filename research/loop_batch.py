@@ -114,6 +114,7 @@ class WeatherDepthPressure(ResearchEntry):
             ticker = market.ticker
             book = ctx.book(ticker)
             if not book or book.mid is None or ticker in self.entered or not 1800 <= ctx.seconds_left(ticker) <= 21600:
+                self.history.pop(ticker, None)
                 continue
             bid, ask = book.bid_qty(book.best_bid), book.ask_qty(book.best_ask)
             side = None
