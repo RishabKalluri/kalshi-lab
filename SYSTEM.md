@@ -241,6 +241,8 @@ Add `--lockbox` only when dispatch is authorized. The loop first considers
 `eth-volfav2`, `gbm-recent`, `mention-sell`, and `sol-zfav-edge` if their promising full records still
 match, then considers new promising candidates. It requires at least 14 elapsed holdout days and
 per-series replay coverage through two UTC dates ago (plus spot for the seeded spot-based ideas).
+For sparse Trump-mention markets, `backfill --strict --only kalshi` records covered days even
+when nothing settles; lockbox still requires actual markets in a replayable window.
 Dated files establish coverage, not intraday completeness. Each candidate gets at most one loop
 lockbox attempt through the normal sandboxed worker and ledger. The controller reserves at most
 12 pipeline jobs per UTC month (lower with `--monthly-jobs`), one outstanding loop job at a time.

@@ -29,6 +29,7 @@ from ..rest import KalshiREST
 from .normalize import iso_ns
 
 log = logging.getLogger("backfill")
+SPARSE_SETTLEMENT_SERIES = {"KXTRUMPMENTION"}
 
 from ..recorder.config import MARKETS  # noqa: E402  (per-series spot history sources live there)
 
@@ -100,6 +101,17 @@ def backfill_kalshi(rest: KalshiREST, root: Path, series: str, start: datetime, 
         _write_atomic(path, lines)
         log.info("[%d/%d] %s %s trades=%d (%.1fs)", i + 1, len(markets), m["ticker"], m["result"], len(trades),
                  time.time() - t0)
+    if strict and series in SPARSE_SETTLEMENT_SERIES:
+        # A completed query can cover a day with no settlements; don't create fake market folders.
+        end = min(end, datetime.now(timezone.utc) - timedelta(days=1))
+        day = start.replace(hour=0, minute=0, second=0, microsecond=0)
+        if day < start:
+            day += timedelta(days=1)
+        coverage = root / "coverage" / "kalshi" / series
+        while day + timedelta(days=1) <= end:
+            coverage.mkdir(parents=True, exist_ok=True)
+            (coverage / day.date().isoformat()).touch()
+            day += timedelta(days=1)
 
 
 def backfill_coinbase(root: Path, product: str, start: datetime, end: datetime):

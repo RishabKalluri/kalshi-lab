@@ -14,6 +14,7 @@ from uuid import uuid4
 import pandas as pd
 
 from . import jobs, research_screen, strategy_dir as sd, validate
+from .data.backfill import SPARSE_SETTLEMENT_SERIES
 from .recorder.config import spot_map
 
 UTC = timezone.utc
@@ -111,6 +112,16 @@ def coverage(config: dict, now: datetime, needs_spot: bool = False) -> str | Non
         return f"fewer than {LOCKBOX_MIN_DAYS} elapsed lockbox days"
     for series in config["series"]:
         available = research_screen.source_days(series, config["source"], first, last)
+        if config["source"] == "backfill" and series in SPARSE_SETTLEMENT_SERIES:
+            covered = validate.BACKFILL / "coverage" / "kalshi" / series
+            confirmed = available | {d for d in required if (covered / d.isoformat()).is_file()}
+            if missing := required - confirmed:
+                return f"{series}: strict backfill coverage missing for sparse settlement date {min(missing)}"
+            windows = validate.plan("lockbox", [series])
+            if not any(r["source"] == "backfill" and r["start"].date() <= day < r["end"].date()
+                       for day in available for r in windows):
+                return f"{series}: no settled markets in a replayable lockbox window"
+            continue
         if required - available:
             return (f"{series} {config['source']}: {len(available)}/{len(required)} date folders "
                     f"through {last} (first missing {min(required - available)})")

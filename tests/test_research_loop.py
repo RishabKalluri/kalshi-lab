@@ -9,6 +9,7 @@ import pytest
 from kalshi_lab import jobs, research_loop as loop, research_screen as screen, strategy_dir as sd, validate
 from kalshi_lab.backtest import load_strategy
 from kalshi_lab.core.types import BookSnapshot, MarketInfo, Side, Trade
+from kalshi_lab.data import backfill
 from kalshi_lab.engine import Engine
 from kalshi_lab.sim.exchange import SimExchange
 from kalshi_lab.strategy import NS
@@ -190,6 +191,25 @@ def test_lockbox_fit_datasets_rebuild_stale_and_missing_prelockbox_cache(repo, m
     for _ in range(2):
         assert loop.prepare_fit_datasets("gbm-recent", ["SOL", "XRP"], time.monotonic() + 30) is None
     assert rebuilt == ["SOL", "XRP"]
+
+
+def test_sparse_coverage_distinguishes_no_settlement_from_missing_backfill(repo, monkeypatch):
+    cutoff = datetime(2026, 11, 1, tzinfo=timezone.utc)
+    now = cutoff + timedelta(days=20)
+    monkeypatch.setattr(validate, "LOCKBOX_START", cutoff)
+    monkeypatch.setattr(validate, "lockbox_start_for", lambda now: cutoff)
+    monkeypatch.setattr(validate, "recorded_range", lambda series: None)
+    monkeypatch.setattr(backfill, "settled_markets", lambda *args: [])
+    rest = type("Rest", (), {"get": lambda *args: {"trades_created_ts": "2026-10-01T00:00:00Z"}})()
+    series = "KXTRUMPMENTION"
+    config = {"series": [series], "source": "backfill"}
+    market_file(repo, "kalshi", series, (cutoff + timedelta(days=9)).date())
+    backfill.backfill_kalshi(rest, validate.BACKFILL, series, cutoff + timedelta(hours=2), now, strict=True)
+    assert "2026-11-01" in loop.coverage(config, now)  # partial days are not certified
+    backfill.backfill_kalshi(rest, validate.BACKFILL, series, cutoff, now, strict=True)
+    assert loop.coverage(config, now) is None
+    next((validate.BACKFILL / "kalshi" / series).glob("*/*.jsonl.zst")).unlink()
+    assert "no settled markets" in loop.coverage(config, now)
 
 
 def test_research_job_cannot_run_without_worker_sandbox(repo, monkeypatch):
