@@ -268,3 +268,22 @@ def test_weather_reversal_does_not_reuse_extreme_after_crossing_baseline(directi
     result = Engine(strategy, events, SimExchange(), cash=1000).run()
     assert [f.side for f in result.fills] == [side]
     assert 980 * NS < result.fills[0].ts < 984 * NS
+
+
+@pytest.mark.parametrize("recovered_mid", [560, 570])
+def test_weather_reversal_retries_when_spread_recovers(recovered_mid):
+    ticker = "W"
+
+    def book(t, mid, half_spread=10):
+        return BookSnapshot(t * NS, ticker, {mid - half_spread: 50}, {1000 - mid - half_spread: 50})
+
+    events = [
+        MarketInfo(1, ticker, "KXHIGHNY", 0, 5000 * NS, None),
+        book(2, 500), book(3, 500), book(850, 600), book(950, 560, 20),
+        book(960, recovered_mid), book(963, recovered_mid),
+        MarketInfo(5000 * NS, ticker, "KXHIGHNY", 0, 5000 * NS, None, "no"),
+    ]
+    strategy = load_strategy(f"{loop.TEMPLATE}:WeatherQuoteReversal")()
+    result = Engine(strategy, events, SimExchange(), cash=1000).run()
+    assert [f.side for f in result.fills] == [Side.SELL]
+    assert 960 * NS < result.fills[0].ts < 964 * NS
