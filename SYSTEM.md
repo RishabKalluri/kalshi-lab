@@ -226,6 +226,27 @@ promising verdict; (3) a hook blocks subagents from editing records, grading cod
 strategies, credentials or the server, and backtests into the lockbox are refused; (4) before anything goes
 live, `kalshi-lab audit <slug>` independently re-runs the full test and lockbox and compares to the ledger.
 
+### Autonomous research loop
+
+`uv run kalshi-lab research-loop --dry-run` lists the candidates without writing files or submitting jobs.
+Run `uv run kalshi-lab research-loop --hours 6` as the research agent on the research server to
+generate and screen fixed SOL/XRP/DOGE and weather hypotheses. The registry at
+`results/research-loop/registry.json` retains family de-duplication, screen metrics, job reservations,
+and ledger-backed verdicts across restarts. The screen compares a fee-rounded instant-fill estimate
+to the same development window in the engine at 150 ms and 300 ms. Candidates need positive net P&L
+and at least ten traded markets at both latencies to queue smoke → quick → full. Weather screens
+require matched historical trade and order-book files.
+
+Add `--lockbox` only when dispatch is authorized. The loop first considers
+`eth-volfav2`, `gbm-recent`, `mention-sell`, and `sol-zfav-edge` if their promising full records still
+match, then considers new promising candidates. It requires at least 14 elapsed holdout days and
+per-series replay coverage through two UTC dates ago (plus spot for the seeded spot-based ideas).
+Dated files establish coverage, not intraday completeness. Each candidate gets at most one loop
+lockbox attempt through the normal sandboxed worker and ledger. The controller reserves at most
+12 pipeline jobs per UTC month (lower with `--monthly-jobs`), one outstanding loop job at a time.
+This bounds submissions, not the AWS bill. Stopping the controller does not cancel worker jobs;
+rerun to resume and report new passes. The loop never sets a promotion status or changes paper or live services.
+
 ## 5. Paper trading
 
 - One systemd **template** service on the server: `kalshi-paper@<id>`, configured by

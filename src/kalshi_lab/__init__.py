@@ -12,6 +12,7 @@ COMMANDS = {
     "jobs": ("kalshi_lab.remote", "jobs"),          # list background jobs (runs on the server)
     "wait": ("kalshi_lab.remote", "wait_cmd"),      # research server: wait up to 9 min for a queued test job
     "agents-run": ("kalshi_lab.agents", "main"),    # research server: today's batch of autonomous strategy agents
+    "research-loop": ("kalshi_lab.research_loop", "main"),  # research server: bounded, persistent candidate pipeline
     "validate": ("kalshi_lab.validate", "main"),    # server: run one stage
     "enqueue": ("kalshi_lab.jobs", "enqueue"),      # server: queue stages
     "jobs-local": ("kalshi_lab.jobs", "list_jobs"),

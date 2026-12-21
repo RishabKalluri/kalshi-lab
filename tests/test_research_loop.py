@@ -1,0 +1,186 @@
+import io
+import json
+import time
+from datetime import date, datetime, timedelta, timezone
+
+import pytest
+
+from kalshi_lab import jobs, research_loop as loop, research_screen as screen, strategy_dir as sd, validate
+from kalshi_lab.backtest import load_strategy
+from kalshi_lab.core.types import BookSnapshot, MarketInfo, Side, Trade
+from kalshi_lab.engine import Engine
+from kalshi_lab.sim.exchange import SimExchange
+from kalshi_lab.strategy import NS
+
+
+@pytest.fixture
+def repo(tmp_path, monkeypatch):
+    strategies = tmp_path / "strategies"
+    strategies.mkdir()
+    monkeypatch.setattr(sd, "STRATEGIES", strategies)
+    monkeypatch.setattr(sd, "LEDGER", tmp_path / "ledger")
+    monkeypatch.setattr(sd, "GRANTS", strategies / "_budgets.json")
+    monkeypatch.setattr(jobs, "ROOT", tmp_path)
+    monkeypatch.setattr(jobs, "Q", tmp_path / "results" / "_jobs")
+    monkeypatch.setattr(validate, "BACKFILL", tmp_path / "backfill")
+    return tmp_path
+
+
+def market_file(root, source, series, day, ticker="market"):
+    folder = root / "backfill" / source / series / str(day)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{ticker}.jsonl.zst").touch()
+
+
+def test_development_screen_excludes_lockbox_and_matches_books(repo):
+    cutoff = date(2026, 11, 1)
+    for age in range(-2, 5):
+        day = cutoff - timedelta(days=age)
+        for series in ("X", "Y"):
+            market_file(repo, "kalshi", series, day)
+            market_file(repo, "books", series, day, "unmatched" if age == 1 else "market")
+    start, end = screen.screen_window(["X", "Y"], "books", cutoff)
+    assert (start.date(), end.date()) == (cutoff - timedelta(days=4), cutoff - timedelta(days=1))
+    assert screen.screen_window(["X", "Y"], "backfill", cutoff)[1].date() == cutoff
+
+
+def test_proxy_uses_rounded_fees_for_yes_and_no(repo):
+    (repo / "markets.csv").write_text("ticker,result\nKXSOL15M-X,yes\nKXSOL15M-Y,no\n")
+    (repo / "orders.csv").write_text(
+        "ticker,tif,side,price,qty\nKXSOL15M-X,ioc,buy,500,1\nKXSOL15M-Y,ioc,sell,600,1\n"
+        "KXSOL15M-X,post,buy,500,10\n"
+    )
+    assert screen.quote_proxy(repo) == {"contracts": 2.0, "fees": 0.04, "pnl": 1.06}
+
+
+def test_quote_proxy_is_calibrated_with_both_engine_latencies(repo, monkeypatch):
+    cutoff = datetime(2026, 11, 1, tzinfo=timezone.utc)
+    monkeypatch.setattr(validate, "LOCKBOX_START", cutoff)
+    for i in range(1, 4):
+        market_file(repo, "kalshi", "KXSOL15M", cutoff.date() - timedelta(days=i))
+    latencies = []
+
+    def replay(cmd, **kwargs):
+        out = repo / cmd[cmd.index("--out") + 1]
+        ms = cmd[cmd.index("--latency-ms") + 1]
+        latencies.append(ms)
+        out.mkdir()
+        (out / "summary.json").write_text(json.dumps(dict(markets_traded=10, pnl=0.2 if ms == "150" else -0.1,
+                                                         contracts=1, fees=0.02, orders=2, orders_filled=1)))
+        (out / "markets.csv").write_text("ticker,result\nKXSOL15M-X,yes\n")
+        (out / "orders.csv").write_text("ticker,tif,side,price,qty\nKXSOL15M-X,ioc,buy,500,1\n")
+        (out / "fills.csv").write_text("side,price,qty\nbuy,500,1\n")
+        return type("Process", (), {"returncode": 0})()
+
+    monkeypatch.setattr(screen.subprocess, "run", replay)
+    result = screen.screen(loop.TEMPLATE, {"series": ["KXSOL15M"], "class": "CryptoFlowExhaustion"}, repo,
+                           time.monotonic() + 30)
+    assert latencies == ["150", "300"]
+    assert result["status"] == "rejected"
+    assert result["150"]["fill_rate"] == 0.5
+    assert result["150"]["mean_entry_mills"] == 500
+    assert result["proxy_pnl_error"] == 0.28
+
+
+def test_dry_run_and_registry_drop_duplicate_generated_family(repo, monkeypatch, capsys):
+    first = loop.ideas()[0]
+    monkeypatch.setattr(loop, "ideas", lambda: [first, dict(first, slug="clone")])
+    monkeypatch.setattr(loop, "STATE", repo / "state")
+    loop.main(["--dry-run", "--lockbox"])
+    output = capsys.readouterr().out
+    assert "crypto-flow-exhaustion" in output and "clone" not in output
+    assert "New lockbox passes: 0 strategies in 0 families." in output
+    assert not loop.STATE.exists() and not jobs.Q.exists()
+
+
+def done(job, status="ok"):
+    (jobs.Q / "queue" / f"{job}.json").rename(jobs.Q / "done" / f"{job}.json")
+    (jobs.Q / "done" / f"{job}.json").write_text(json.dumps({"status": status}))
+
+
+def test_resume_lockbox_requires_coverage_and_one_job_per_attempt(repo, monkeypatch, capsys):
+    monkeypatch.setattr(loop, "seed_candidates", lambda: [dict(loop.ideas()[0], kind="generated")])
+    monkeypatch.setattr(screen, "screen", lambda *a: {"status": "passed"})
+    now = datetime(2026, 11, 21, tzinfo=timezone.utc)
+    monkeypatch.setattr(validate, "LOCKBOX_START", now.replace(day=1))
+    monkeypatch.setattr(validate, "lockbox_start_for", lambda now: validate.LOCKBOX_START)
+    path = repo / "registry.json"
+    advance = lambda state, enabled, limit=3: loop.step(state, path, enabled, limit, now, time.monotonic() + 60)
+    slug = loop.ideas()[0]["slug"]
+    state = loop.load_state(path)
+    assert advance(state, False)
+    dev = state["candidates"][slug]["pending"]
+    assert dev["stages"] == ["smoke", "quick", "full"]
+    assert jobs._slug(jobs.Q / "queue" / f"{dev['id']}.json") == slug
+    assert advance(loop.load_state(path), False)
+    assert len(list((jobs.Q / "queue").glob("*.json"))) == 1
+    cfg = loop.settings(sd.STRATEGIES / slug)
+    sd.ledger_append(slug, {"stage": "full", "job": dev["id"], "verdict": "promising", "series": cfg["series"],
+                            "code": cfg["code"], "code_v": sd.CODE_V, "params": cfg["params"]})
+    done(dev["id"])
+    assert not advance(state, True)
+    assert "date folders" in state["candidates"][slug]["blocked"]
+    for series in cfg["series"]:
+        for d in range(1, 20):
+            market_file(repo, "kalshi", series, now.replace(day=d).date())
+    assert not advance(state, False)
+    assert not advance(state, True, limit=1)
+    assert advance(state, True)
+    lockbox = state["candidates"][slug]["pending"]
+    assert lockbox["stages"] == ["lockbox"]
+    assert lockbox["expected_lockbox_start"] == validate.LOCKBOX_START.isoformat()
+    sd.ledger_append(slug, {"stage": "lockbox", "job": lockbox["id"], "verdict": "strong pass",
+                            "lockbox_start": lockbox["expected_lockbox_start"]})
+    done(lockbox["id"])
+    state = loop.load_state(path)
+    assert not advance(state, True)
+    assert len(state["dispatches"]) == 2
+    loop.print_report(state)
+    assert "New lockbox passes: 1 strategies in 1 families." in capsys.readouterr().out
+    assert sd.load_config(sd.STRATEGIES / slug)["status"] == "developing"
+
+
+def test_worker_rejects_frozen_job_after_period_roll(repo, monkeypatch):
+    now = datetime(2026, 11, 21, tzinfo=timezone.utc)
+    monkeypatch.setattr(validate, "lockbox_start_for", lambda _: now.replace(day=1))
+    log = io.StringIO()
+    cmd, finish = jobs._sandboxed({"expected_lockbox_start": "2026-10-01T00:00:00+00:00"}, "lockbox", log)
+    assert cmd is None and finish(0) == 5
+    assert "period changed" in log.getvalue()
+
+
+def test_research_job_cannot_run_without_worker_sandbox(repo, monkeypatch):
+    monkeypatch.setattr(jobs, "SANDBOX", False)
+    spec = {"id": "test", "expected_strategy": {"code": "frozen"}, "stages": ["lockbox"]}
+    jobs.publish_job(spec)
+    running = jobs.Q / "running" / "test.json"
+    (jobs.Q / "queue" / running.name).rename(running)
+    jobs.run_job(running, None)
+    result = json.loads((jobs.Q / "done" / running.name).read_text())
+    assert result["status"] == "failed"
+    assert "require the sandboxed research worker" in result["log_tail"]
+
+
+def test_hypotheses_trade_only_after_a_reversal_in_engine():
+    crypto = [
+        MarketInfo(1, "C", "KXSOL15M", 0, 900 * NS, 100),
+        BookSnapshot(2, "C", {480: 50}, {500: 50}),
+        *(Trade(t * NS, "C", 480, 10, Side.SELL) for t in range(200, 205)),
+        Trade(205 * NS, "C", 500, 10, Side.BUY),
+        MarketInfo(900 * NS, "C", "KXSOL15M", 0, 900 * NS, 100, "yes"),
+    ]
+    weather = [
+        MarketInfo(1, "W", "KXHIGHNY", 0, 5000 * NS, None),
+        BookSnapshot(2, "W", {490: 50}, {490: 50}),
+        BookSnapshot(2 * NS, "W", {490: 50}, {490: 50}),
+        BookSnapshot(850 * NS, "W", {590: 50}, {390: 50}),
+        BookSnapshot(950 * NS, "W", {560: 50}, {420: 50}),
+        BookSnapshot(952 * NS, "W", {560: 50}, {420: 50}),
+        MarketInfo(5000 * NS, "W", "KXHIGHNY", 0, 5000 * NS, None, "no"),
+    ]
+    for name, events, side, earliest in (("CryptoFlowExhaustion", crypto, Side.BUY, 205),
+                                         ("WeatherQuoteReversal", weather, Side.SELL, 950)):
+        strategy = load_strategy(f"{loop.TEMPLATE}:{name}")()
+        result = Engine(strategy, events, SimExchange(), cash=1000).run()
+        assert [f.side for f in result.fills] == [side]
+        assert result.fills[0].ts > earliest * NS

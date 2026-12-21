@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "legacy": [
+    {"slug": "eth-volfav2", "params": []},
+    {"slug": "gbm-recent", "params": ["thr=0.03"]},
+    {"slug": "mention-sell", "params": []},
+    {"slug": "sol-zfav-edge", "params": []}
+  ]
+}

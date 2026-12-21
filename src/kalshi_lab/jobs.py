@@ -18,6 +18,7 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 ROOT = Path(__file__).resolve().parents[2]
 Q = ROOT / "results" / "_jobs"
@@ -39,6 +40,17 @@ def _smoke_only(p: Path) -> bool:
         return False
 
 
+def publish_job(spec: dict):
+    """Publish a complete queue entry without replacing an existing job."""
+    _dirs()
+    dest = Q / "queue" / f"{spec['id']}.json"
+    with NamedTemporaryFile(mode="w", dir=dest.parent, prefix=".enqueue-") as fh:
+        json.dump(spec, fh, indent=1)
+        fh.flush()
+        Path(fh.name).chmod(0o664)
+        dest.hardlink_to(fh.name)
+
+
 def enqueue(argv=None):
     ap = argparse.ArgumentParser(prog="kalshi-lab enqueue")
     ap.add_argument("strategy")
@@ -48,7 +60,6 @@ def enqueue(argv=None):
     ap.add_argument("--job")
     ap.add_argument("--note", default="")
     a = ap.parse_args(argv)
-    _dirs()
     from .strategy_dir import folder_for, load_config
     folder = folder_for(a.strategy)
     series = a.series or (load_config(folder)["series"] if folder else ["KXBTC15M"])
@@ -57,7 +68,7 @@ def enqueue(argv=None):
     spec = dict(id=job, strategy=a.strategy, series=series, params=a.param, stages=a.stages.split(","),
                 note=a.note, created=datetime.now(timezone.utc).isoformat(), status="queued",
                 agent_run=os.environ.get("KALSHI_AGENT_RUN", ""))  # which autonomous agent run queued it (agents.py)
-    (Q / "queue" / f"{job}.json").write_text(json.dumps(spec, indent=1))
+    publish_job(spec)
     print(f"queued {job}: {a.stages} for {a.strategy} on {a.series}")
 
 
@@ -112,10 +123,20 @@ def _sandboxed(j: dict, stage: str, log):
     """Prepare one sandboxed stage: run the rule checks here, then return (command, finish(rc) -> rc)."""
     import shutil
     from .strategy_dir import append_result, code_hash, folder_for, ledger_append
+    if stage == "lockbox" and j.get("expected_lockbox_start"):
+        from .validate import lockbox_start_for
+        if j["expected_lockbox_start"] != lockbox_start_for(datetime.now(timezone.utc)).isoformat():
+            log.write("LOCKBOX: the research loop's approved period changed while this job was queued.\n")
+            return None, lambda _: 5
     folder = folder_for(j["strategy"])
     if folder is None:
         log.write("research server: tests need a strategy folder (strategies/<slug>)\n")
         return None, lambda rc: 2
+    if j.get("expected_strategy"):
+        from .research_loop import settings
+        if j["expected_strategy"] != settings(folder):
+            log.write("Research loop: the strategy changed while this job was queued.\n")
+            return None, lambda _: 5
     args = ["validate", stage, j["strategy"], "--series", *j["series"], "--job", j["id"], "--note", j.get("note", "")] + \
            [x for p in j["params"] for x in ("-p", p)]
     rc = subprocess.call([sys.executable, "-m", "kalshi_lab", *args, "--preflight"], cwd=ROOT, stdout=log,
@@ -166,10 +187,13 @@ SLOTS = int(os.environ.get("KALSHI_WORKER_SLOTS", "3"))  # jobs at once (researc
 
 
 def _slug(p: Path) -> str:
+    from .strategy_dir import folder_for
     try:
-        return Path(json.loads(p.read_text())["strategy"].split(":")[0]).parts[1]
-    except (OSError, ValueError, KeyError, IndexError):
-        return p.stem
+        if folder := folder_for(json.loads(p.read_text())["strategy"]):
+            return folder.name
+    except (OSError, ValueError, KeyError):
+        pass
+    return p.stem
 
 
 def run_job(f: Path, push: str | None):
@@ -180,6 +204,10 @@ def run_job(f: Path, push: str | None):
     ok = True
     with open(log_path, "a") as log:
         for stage in j["stages"]:
+            if j.get("expected_strategy") and not SANDBOX:
+                log.write("Research loop jobs require the sandboxed research worker.\n")
+                ok = False
+                break
             j["stage"] = stage
             f.write_text(json.dumps(j, indent=1))
             cmd = [sys.executable, "-m", "kalshi_lab", "validate", stage, j["strategy"], "--series", *j["series"],
