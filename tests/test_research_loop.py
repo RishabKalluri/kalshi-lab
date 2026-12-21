@@ -248,3 +248,23 @@ def test_hypotheses_trade_only_after_a_reversal_in_engine():
         result = Engine(strategy, events, SimExchange(), cash=1000).run()
         assert [f.side for f in result.fills] == [side]
         assert result.fills[0].ts > earliest * NS
+
+
+@pytest.mark.parametrize(("direction", "side"), [(1, Side.SELL), (-1, Side.BUY)])
+def test_weather_reversal_does_not_reuse_extreme_after_crossing_baseline(direction, side):
+    ticker = "W"
+
+    def book(t, offset):
+        mid = 500 + direction * offset
+        return BookSnapshot(t * NS, ticker, {mid - 10: 50}, {990 - mid: 50})
+
+    events = [
+        MarketInfo(1, ticker, "KXHIGHNY", 0, 5000 * NS, None),
+        book(2, 0), book(3, 0), book(850, 100), book(940, -10), book(950, 40), book(960, 15),
+        book(970, 90), book(980, 60), book(983, 60),
+        MarketInfo(5000 * NS, ticker, "KXHIGHNY", 0, 5000 * NS, None, "no"),
+    ]
+    strategy = load_strategy(f"{loop.TEMPLATE}:WeatherQuoteReversal")()
+    result = Engine(strategy, events, SimExchange(), cash=1000).run()
+    assert [f.side for f in result.fills] == [side]
+    assert 980 * NS < result.fills[0].ts < 984 * NS

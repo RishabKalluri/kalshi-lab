@@ -70,12 +70,15 @@ class WeatherQuoteReversal(ResearchEntry):
                 continue
             if rows and rows[0][0] <= ctx.now - self.p.lookback * NS:
                 base = rows[0][1]
-                if book.mid > base:
-                    peak = max(mid for _, mid in rows)
-                    if peak - base >= self.p.jump and peak - book.mid >= self.p.retracement:
-                        self.enter(ctx, ticker, book, Side.SELL)
-                elif book.mid < base:
-                    trough = min(mid for _, mid in rows)
-                    if base - trough >= self.p.jump and book.mid - trough >= self.p.retracement:
-                        self.enter(ctx, ticker, book, Side.BUY)
+                direction = 1 if book.mid > base else -1
+                distance = direction * (book.mid - base)
+                if 0 < distance < direction * (rows[-1][1] - base):
+                    extreme = distance
+                    for _, mid in reversed(rows):
+                        offset = direction * (mid - base)
+                        if offset <= 0:
+                            break
+                        extreme = max(extreme, offset)
+                    if extreme >= self.p.jump and extreme - distance >= self.p.retracement:
+                        self.enter(ctx, ticker, book, Side.SELL if direction == 1 else Side.BUY)
             rows.append((ctx.now, book.mid))
