@@ -15,6 +15,8 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from statistics import median
 
+import zstandard
+
 from ..recorder.config import MARKETS, settlement, spot_map
 from .flow import flow_sources
 
@@ -47,6 +49,37 @@ def _resolve_lockbox_start(as_of: datetime, lockbox_start: datetime | None) -> d
     return (first - timedelta(days=1)).replace(day=1)
 
 
+_EMPTY_PROBE_MAX_BYTES = 512
+
+
+def _is_empty_archive(entry: os.DirEntry, suffix: str) -> bool:
+    """Return True for zero-byte files, empty zstd archives, or books-download `_empty` markers."""
+    try:
+        size = entry.stat().st_size
+    except OSError:
+        return True
+    if size == 0:
+        return True
+    if suffix == ".jsonl.zst" and size <= _EMPTY_PROBE_MAX_BYTES:
+        try:
+            with open(entry.path, "rb") as fh:
+                data = zstandard.ZstdDecompressor().stream_reader(fh).read(4096)
+        except zstandard.ZstdError:
+            return False
+        except OSError:
+            return True
+        first = next((ln for ln in data.splitlines() if ln.strip()), None)
+        if first is None:
+            return True
+        try:
+            rec = json.loads(first)
+            if isinstance(rec, dict) and isinstance(rec.get("m"), dict) and rec["m"].get("type") == "_empty":
+                return True
+        except ValueError:
+            pass
+    return False
+
+
 def _scan_day_file_names(root: Path, suffix: str = ".jsonl.zst") -> dict[str, set[str]]:
     """Return {YYYY-MM-DD: set(filenames)} for non-empty date subdirectories under `root`."""
     if not root.is_dir():
@@ -59,7 +92,7 @@ def _scan_day_file_names(root: Path, suffix: str = ".jsonl.zst") -> dict[str, se
             names: set[str] = set()
             with os.scandir(entry.path) as files:
                 for f in files:
-                    if f.is_file() and f.name.endswith(suffix):
+                    if f.is_file() and f.name.endswith(suffix) and not _is_empty_archive(f, suffix):
                         names.add(f.name)
             if names:
                 out[entry.name] = names
@@ -80,7 +113,7 @@ def _scan_day_files(root: Path, suffix: str) -> list[str]:
         for entry in it:
             if entry.is_file() and entry.name.endswith(suffix):
                 stem = entry.name[: -len(suffix)]
-                if DATE_RE.match(stem):
+                if DATE_RE.match(stem) and not _is_empty_archive(entry, suffix):
                     days.append(stem)
     return sorted(days)
 

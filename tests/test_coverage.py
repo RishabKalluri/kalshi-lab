@@ -249,3 +249,42 @@ def test_unmatched_books_are_not_counted(tmp_path):
     assert check_series(["KXHIGHNY"], stage="full", source="books", data_root=tmp_path, as_of=now, lockbox_start=lb)
 
 
+def test_empty_downloads_and_book_markers_ignored(tmp_path):
+    import zstandard
+
+    now = datetime(2026, 12, 21, 12, 0, tzinfo=UTC)
+    lb = datetime(2026, 11, 1, tzinfo=UTC)
+    cctx = zstandard.ZstdCompressor()
+    empty_zst = cctx.compress(b"")
+    marker_zst = cctx.compress(b'{"t": 1, "m": {"type": "_empty", "msg": {"market_ticker": "KXHIGHNY-0"}}}\n')
+
+    # Populate valid trades for KXHIGHNY, but only _empty book markers
+    _populate_series(tmp_path, "KXHIGHNY", date(2026, 10, 1), date(2026, 12, 20), markets_per_day=3)
+    d = date(2026, 10, 1)
+    while d <= date(2026, 12, 20):
+        bdir = tmp_path / "backfill" / "books" / "KXHIGHNY" / d.isoformat()
+        bdir.mkdir(parents=True, exist_ok=True)
+        for i in range(3):
+            (bdir / f"KXHIGHNY-{d.isoformat()}-{i}.jsonl.zst").write_bytes(marker_zst)
+        d += timedelta(days=1)
+
+    cov_b = series_coverage("KXHIGHNY", data_root=tmp_path, as_of=now, lockbox_start=lb, source="books")
+    assert cov_b["books"]["days"] == 0
+    assert cov_b["books"]["markets"] == 0
+    assert cov_b["ok"] is False
+
+    # Populate valid trades for KXBTC15M, but only empty zstd / zero-byte spot archives
+    _populate_series(tmp_path, "KXBTC15M", date(2026, 10, 1), date(2026, 12, 20), markets_per_day=96)
+    sdir = tmp_path / "backfill" / "spot" / "binance_btcusdt"
+    sdir.mkdir(parents=True, exist_ok=True)
+    d = date(2026, 10, 1)
+    while d <= date(2026, 12, 20):
+        (sdir / f"{d.isoformat()}.jsonl.zst").write_bytes(empty_zst if d.day % 2 == 0 else b"")
+        d += timedelta(days=1)
+
+    cov_s = series_coverage("KXBTC15M", data_root=tmp_path, as_of=now, lockbox_start=lb)
+    assert cov_s["spot"]["days"] == 0
+    assert cov_s["ok"] is False
+
+
+
