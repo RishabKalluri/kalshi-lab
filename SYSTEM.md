@@ -230,11 +230,12 @@ live, `kalshi-lab audit <slug>` independently re-runs the full test and lockbox 
 
 `uv run kalshi-lab research-loop --dry-run` lists the candidates without writing files or submitting jobs.
 The loop registers ten distinct families spanning SOL/XRP/DOGE, weather, BTC/ETH, and gold.
-Unsandboxed development screens run off-host only; sandboxed screening on the research server is a follow-up.
+On the research server, new candidates go straight to the sandboxed smoke → quick gate → full pipeline;
+off-host development screens are advisory only. Sandboxed screening is a follow-up.
 The registry at `results/research-loop/registry.json` retains family de-duplication, screen metrics, job reservations,
 and ledger-backed verdicts across restarts. The screen compares a fee-rounded instant-fill estimate
-to the same development window in the engine at 150 ms and 300 ms. Candidates need positive net P&L
-and at least ten traded markets at both latencies to queue smoke → quick → full. Weather screens
+to the same development window in the engine at 150 ms and 300 ms. A screen pass requires positive net P&L
+and at least ten traded markets at both latencies. Weather screens
 require matched historical trade and order-book files; spot-dependent ideas require matching spot days.
 
 Add `--lockbox` only when dispatch is authorized. The loop first considers

@@ -237,6 +237,27 @@ def done(job, status="ok"):
     (jobs.Q / "done" / f"{job}.json").write_text(json.dumps({"status": status}))
 
 
+@pytest.mark.parametrize("status", ["registered", "screen_blocked", "screen_rejected"])
+def test_research_controller_dispatches_without_screening(repo, monkeypatch, status):
+    monkeypatch.setenv("KALSHI_SITE", "research")
+    generated = dict(loop.ideas()[0], kind="generated", status=status)
+    slug = generated["slug"]
+    path = repo / "registry.json"
+    state = {"version": 1, "candidates": {slug: generated}, "dispatches": []}
+
+    def unexpected_screen(*args, **kwargs):
+        pytest.fail("research controller must not call the off-host screen")
+
+    monkeypatch.setattr(screen, "screen", unexpected_screen)
+    assert loop.step(state, path, False, 12, datetime.now(timezone.utc), time.monotonic() + 30)
+    assert generated["status"] == "queued"
+    queued, = (jobs.Q / "queue").glob("*.json")
+    job = json.loads(queued.read_text())
+    assert job["strategy"] == slug
+    assert job["stages"] == ["smoke", "quick", "full"]
+    assert job["expected_strategy"] == loop.settings(sd.STRATEGIES / slug)
+
+
 def test_resume_lockbox_requires_coverage_and_one_job_per_attempt(repo, monkeypatch, capsys):
     monkeypatch.setattr(loop, "seed_candidates", lambda: [dict(loop.ideas()[0], kind="generated")])
     monkeypatch.setattr(screen, "screen", lambda *a: {"status": "passed"})

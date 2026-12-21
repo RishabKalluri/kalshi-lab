@@ -324,20 +324,15 @@ def step(state: dict, path: Path, allow_lockbox: bool, monthly_jobs: int, now: d
                     c.pop("blocked", None)
                     reserve(c, state, path, ["lockbox"], settings(sd.STRATEGIES / slug), now)
                     return True
-        elif c["kind"] == "generated" and c["status"] in {"registered", "screen_blocked", "screen_passed"}:
+        elif c["kind"] == "generated" and c["status"] in {
+            "registered", "screen_blocked", "screen_passed", "screen_rejected",
+        }:
             config = prepare(c)
             if c.get("settings", config) != config:
                 c.update(status="job_failed", blocked="configuration changed after screening")
                 continue
-            if c["status"] != "screen_passed":
-                c["settings"] = config
-                strategy = sd.STRATEGIES / slug / "strategy.py"
-                c["screen"] = report = research_screen.screen(strategy, config, path.parent, deadline)
-                c["status"] = f"screen_{report['status']}"
-                _write_json(path, state)
-            if c["status"] == "screen_passed":
-                reserve(c, state, path, ["smoke", "quick", "full"], config, now)
-                return True
+            reserve(c, state, path, ["smoke", "quick", "full"], config, now)
+            return True
     _write_json(path, state)
     return False
 
