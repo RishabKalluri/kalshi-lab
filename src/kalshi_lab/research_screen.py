@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 
 from . import strategy_dir, validate
 from .core.fees import SeriesFees
+from .recorder.config import spot_map
 
 
 def source_days(series: str, source: str, first: date, last: date) -> set[date]:
@@ -29,9 +30,16 @@ def source_days(series: str, source: str, first: date, last: date) -> set[date]:
     return days
 
 
-def screen_window(series: list[str], source: str, cutoff: date):
+def screen_window(series: list[str], source: str, cutoff: date, needs_spot: bool = False):
     last = cutoff - timedelta(days=1)
     shared = set.intersection(*(source_days(s, source, last - timedelta(days=89), last) for s in series))
+    if needs_spot:
+        streams = spot_map(series, backfill=True)
+        if not all(streams.values()):
+            return None
+        for stream in {stream for names in streams.values() for stream in names}:
+            root = validate.BACKFILL / "spot" / stream
+            shared = {day for day in shared if (root / f"{day}.jsonl.zst").is_file()}
     for day in sorted(shared, reverse=True):
         start = day - timedelta(days=2)
         if {start, start + timedelta(days=1)} <= shared:
@@ -76,9 +84,10 @@ def summarize_replay(out: Path) -> dict:
 def screen(template: Path, config: dict, scratch: Path, deadline: float) -> dict:
     """Compare the instant-touch estimate with actual engine execution on the same development window."""
     series, source = config["series"], config.get("source", "backfill")
-    window = screen_window(series, source, validate.LOCKBOX_START.date())
+    window = screen_window(series, source, validate.LOCKBOX_START.date(), needs_spot=config.get("needs_spot", False))
     if not window:
-        return {"status": "blocked", "reason": "no shared three-day development window"}
+        reason = "no shared three-day development window"
+        return {"status": "blocked", "reason": reason + (" with required spot data" if config.get("needs_spot") else "")}
     start, end = window
     report = {"window": [start.isoformat(), end.isoformat()], "source": source,
               "provisional_depth": sorted(set(series) & {"KXXRP15M", "KXDOGE15M"}) if source == "backfill" else []}

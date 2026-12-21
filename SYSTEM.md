@@ -230,12 +230,12 @@ live, `kalshi-lab audit <slug>` independently re-runs the full test and lockbox 
 
 `uv run kalshi-lab research-loop --dry-run` lists the candidates without writing files or submitting jobs.
 Run `uv run kalshi-lab research-loop --hours 6` as the research agent on the research server to
-generate and screen fixed SOL/XRP/DOGE and weather hypotheses. The registry at
+generate and screen ten distinct families spanning SOL/XRP/DOGE, weather, BTC/ETH, and gold. The registry at
 `results/research-loop/registry.json` retains family de-duplication, screen metrics, job reservations,
 and ledger-backed verdicts across restarts. The screen compares a fee-rounded instant-fill estimate
 to the same development window in the engine at 150 ms and 300 ms. Candidates need positive net P&L
 and at least ten traded markets at both latencies to queue smoke → quick → full. Weather screens
-require matched historical trade and order-book files.
+require matched historical trade and order-book files; spot-dependent ideas require matching spot days.
 
 Add `--lockbox` only when dispatch is authorized. The loop first considers
 `eth-volfav2`, `gbm-recent`, `mention-sell`, and `sol-zfav-edge` if their promising full records still

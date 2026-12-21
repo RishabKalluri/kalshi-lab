@@ -8,6 +8,7 @@ import pytest
 
 from kalshi_lab import jobs, research_loop as loop, research_screen as screen, strategy_dir as sd, validate
 from kalshi_lab.backtest import load_strategy
+from kalshi_lab.core.book import Book
 from kalshi_lab.core.types import BookSnapshot, MarketInfo, Side, Trade
 from kalshi_lab.data import backfill
 from kalshi_lab.engine import Engine
@@ -93,6 +94,112 @@ def test_dry_run_and_registry_drop_duplicate_generated_family(repo, monkeypatch,
     assert "crypto-flow-exhaustion" in output and "clone" not in output
     assert "New lockbox passes: 0 strategies in 0 families." in output
     assert not loop.STATE.exists() and not jobs.Q.exists()
+
+
+def test_expanded_families_prepare_without_changing_original_strategy_bytes(repo, monkeypatch):
+    monkeypatch.setattr(sd, "ROOT", repo)
+    monkeypatch.chdir(repo)
+    path = repo / "registry.json"
+    existing = dict(loop.ideas()[0], kind="generated", status="screen_passed")
+    previous = loop.prepare(existing)
+    loop._write_json(path, {"version": 1, "candidates": {existing["slug"]: existing}, "dispatches": []})
+    state = loop.load_state(path)
+    generated = [c for c in state["candidates"].values() if c["kind"] == "generated"]
+    assert len(generated) == len({c["family"] for c in generated}) == 10
+    assert len({c["class"] for c in generated}) == 10
+    for candidate in generated:
+        cfg = loop.prepare(candidate)
+        assert candidate["hypothesis"] == sd.load_config(sd.STRATEGIES / candidate["slug"])["hypothesis"]
+        assert bool(cfg.get("needs_spot")) == bool(candidate.get("needs_spot"))
+        assert load_strategy(candidate["slug"]).__name__ == candidate["class"]
+    assert loop.settings(sd.STRATEGIES / existing["slug"]) == previous
+    assert (sd.STRATEGIES / existing["slug"] / "strategy.py").read_bytes() == loop.TEMPLATE.read_bytes()
+    assert not jobs.Q.exists()
+
+
+def test_spot_screen_uses_latest_window_with_required_streams(repo):
+    cutoff = date(2026, 11, 1)
+    series = "KXSOL15M"
+    for i in range(1, 5):
+        day = cutoff - timedelta(days=i)
+        market_file(repo, "kalshi", series, day)
+        if i != 1:
+            folder = repo / "backfill" / "spot" / "binance_solusdt"
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / f"{day}.jsonl.zst").touch()
+    assert screen.screen_window([series], "backfill", cutoff)[1].date() == cutoff
+    assert screen.screen_window([series], "backfill", cutoff, needs_spot=True)[1].date() == cutoff - timedelta(days=1)
+
+
+@pytest.mark.parametrize(("name", "series", "pxs", "mid", "side"), [
+    ("AltSpotWhipsaw", "KXSOL15M", [100, 99.65, 99.88], 400, Side.BUY),
+    ("AltStrikeChurn", "KXSOL15M", [100.03, 99.97] * 4, 780, Side.SELL),
+    ("BenchmarkDispersion", "KXBTC15M", [100, 101], 650, Side.SELL),
+    ("GoldFixCross", "KXGOLD15M", [98, 101.5], 450, Side.BUY),
+])
+def test_expanded_spot_hypotheses_use_distinct_signals(repo, monkeypatch, name, series, pxs, mid, side):
+    monkeypatch.setattr(sd, "ROOT", repo)
+    monkeypatch.chdir(repo)
+    candidate = next(c for c in loop.ideas() if c["class"] == name)
+    loop.prepare(candidate)
+    strategy = load_strategy(candidate["slug"])()
+    rows = list(enumerate(pxs))
+    strategy.spot_history = {"KXETH15M": [(0, 100), (1, 100)]}
+    book = Book("M")
+    book.apply_snapshot(BookSnapshot(0, "M", {mid - 10: 10}, {990 - mid: 10}))
+    market = MarketInfo(0, "M", series, 0, 900 * NS, 100)
+    assert strategy.signal(market, rows, book) == side
+    assert strategy.signal(market, [(t, 100) for t, _ in rows], book) is None
+
+
+@pytest.mark.parametrize(("name", "books", "side"), [
+    ("WeatherDepthPressure", [(2, 500, 10, 50, 5), (4, 500, 10, 50, 5), (64, 500, 10, 50, 5)], Side.BUY),
+    ("WeatherSpreadDiscovery", [(2, 500, 30, 50, 50), (4, 570, 10, 50, 50)], Side.BUY),
+])
+def test_expanded_weather_single_market_signals(repo, monkeypatch, name, books, side):
+    monkeypatch.setattr(sd, "ROOT", repo)
+    monkeypatch.chdir(repo)
+    candidate = next(c for c in loop.ideas() if c["class"] == name)
+    loop.prepare(candidate)
+    events = [MarketInfo(1, "W", "KXHIGHNY", 0, 5000 * NS, None)]
+    events.extend(BookSnapshot(t * NS, "W", {mid - h: bid}, {1000 - mid - h: ask})
+                  for t, mid, h, bid, ask in books)
+    events.extend([BookSnapshot(68 * NS, "W", events[-1].yes_bids, events[-1].no_bids),
+                   MarketInfo(5000 * NS, "W", "KXHIGHNY", 0, 5000 * NS, None, "yes")])
+    result = Engine(load_strategy(candidate["slug"])(), events, SimExchange(), cash=1000).run()
+    assert [f.side for f in result.fills] == [side]
+
+
+@pytest.mark.parametrize("complete", [True, False])
+def test_weather_ladder_requires_exhaustive_nonoverlapping_brackets(repo, monkeypatch, complete):
+    monkeypatch.setattr(sd, "ROOT", repo)
+    monkeypatch.chdir(repo)
+    candidate = next(c for c in loop.ideas() if c["class"] == "WeatherLadderMass")
+    loop.prepare(candidate)
+    brackets = [("L", "less", None, 60, 300), ("M", "between", 60, 61, 500), ("H", "greater", 61, None, 350)]
+    events = []
+    for ticker, kind, lo, hi, mid in brackets[:3 if complete else 2]:
+        raw = {"event_ticker": "DAY", "strike_type": kind, "floor_strike": lo, "cap_strike": hi}
+        events += [MarketInfo(1, ticker, "KXHIGHNY", 0, 5000 * NS, None, raw=raw),
+                   BookSnapshot(2 * NS, ticker, {mid - 10: 50}, {990 - mid: 50})]
+    events += [BookSnapshot(4 * NS, "M", {490: 50}, {490: 50}),
+               BookSnapshot(6 * NS, "M", {490: 50}, {490: 50})]
+    result = Engine(load_strategy(candidate["slug"])(), sorted(events, key=lambda e: e.ts), SimExchange(), cash=1000).run()
+    assert [(f.ticker, f.side) for f in result.fills] == ([("M", Side.SELL)] if complete else [])
+
+
+def test_even_money_breakout_requires_sustained_shelf(repo, monkeypatch):
+    monkeypatch.setattr(sd, "ROOT", repo)
+    monkeypatch.chdir(repo)
+    candidate = next(c for c in loop.ideas() if c["class"] == "AltEvenMoneyShelf")
+    loop.prepare(candidate)
+    events = [MarketInfo(1, "C", "KXSOL15M", 0, 900 * NS, 100),
+              BookSnapshot(300 * NS, "C", {490: 50}, {490: 50})]
+    events += [Trade(t * NS, "C", 500, 10, Side.BUY) for t in (301, 312, 323, 334, 345)]
+    events += [BookSnapshot(346 * NS, "C", {550: 50}, {430: 50}), Trade(347 * NS, "C", 570, 10, Side.BUY),
+               BookSnapshot(349 * NS, "C", {550: 50}, {430: 50})]
+    result = Engine(load_strategy(candidate["slug"])(), events, SimExchange(), cash=1000).run()
+    assert [f.side for f in result.fills] == [Side.BUY]
 
 
 def done(job, status="ok"):

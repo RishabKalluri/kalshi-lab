@@ -20,23 +20,49 @@ from .recorder.config import spot_map
 UTC = timezone.utc
 SEEDS = sd.ROOT / "research" / "loop_seeds.json"
 TEMPLATE = sd.ROOT / "research" / "loop_strategy.py"
+BATCH_TEMPLATE = sd.ROOT / "research" / "loop_batch.py"
 STATE = sd.ROOT / "results" / "research-loop"
 PASS = {"pass", "strong pass"}
 CRYPTO = ["KXSOL15M", "KXXRP15M", "KXDOGE15M"]
+WEATHER = ["KXHIGHNY", "KXHIGHCHI", "KXHIGHLAX"]
 DATASET_FITS = {"eth-volfav2", "gbm-recent"}
 LOCKBOX_MIN_DAYS = 14
 
 
 def ideas() -> list[dict]:
-    return [
+    first = [
         {"slug": "crypto-flow-exhaustion", "family": "kalshi-flow-exhaustion", "series": CRYPTO,
          "name": "Crypto Kalshi flow exhaustion", "class": "CryptoFlowExhaustion", "source": "backfill",
          "hypothesis": "A reversal after one-sided Kalshi taker flow predicts settlement in the opposite direction."},
         {"slug": "weather-quote-reversal", "family": "weather-quote-reversal",
-         "series": ["KXHIGHNY", "KXHIGHCHI", "KXHIGHLAX"],
+         "series": WEATHER,
          "name": "Weather bracket quote reversal", "class": "WeatherQuoteReversal", "source": "books",
          "hypothesis": "Rapid weather bracket repricings overreact; a confirmed retracement predicts settlement edge."},
     ]
+    batch = [
+        ("alt-spot-whipsaw", "spot-shock-reversal", CRYPTO, "Alt spot shock reversal", "AltSpotWhipsaw", "backfill", True,
+         "Transient exchange shocks can reverse before Kalshi odds shed their initial directional bias."),
+        ("alt-strike-churn", "strike-crossing-churn", CRYPTO, "Alt strike crossing churn", "AltStrikeChurn", "backfill", True,
+         "Repeated strike crossings indicate unsettled direction when traders price in an apparent favorite."),
+        ("alt-even-money-shelf", "even-money-focal-point", CRYPTO, "Alt even-money shelf", "AltEvenMoneyShelf", "backfill", False,
+         "An even-money focal point delays repricing; a break after sustained trading can reveal information."),
+        ("benchmark-dispersion", "relative-benchmark-convergence", ["KXBTC15M", "KXETH15M"],
+         "BTC/ETH dispersion fade", "BenchmarkDispersion", "backfill", True,
+         "Temporary BTC/ETH relative dislocations mean-revert when a shared crypto factor dominates."),
+        ("gold-fix-cross", "gold-oracle-crossing-lag", ["KXGOLD15M"], "Gold fix crossing lag", "GoldFixCross", "backfill", True,
+         "Near the point settlement, a buffered exchange gold move across strike may precede contract repricing."),
+        ("weather-depth-pressure", "weather-queue-pressure", WEATHER, "Weather depth pressure", "WeatherDepthPressure", "books", False,
+         "Persistent one-sided displayed depth in weather brackets may reflect informed forecast demand."),
+        ("weather-spread-discovery", "weather-spread-discovery", WEATHER,
+         "Weather spread discovery", "WeatherSpreadDiscovery", "books", False,
+         "After a wide uncertainty spread, a narrow quote at a shifted level can signal durable information."),
+        ("weather-ladder-mass", "weather-bracket-normalization", WEATHER,
+         "Weather ladder mass", "WeatherLadderMass", "books", False,
+         "A complete ladder should allocate one unit of probability; isolated retail pricing can distort its mass."),
+    ]
+    return first + [dict(slug=slug, family=family, series=series, name=name, source=source,
+                         hypothesis=hypothesis, batch=2, needs_spot=needs_spot, **{"class": cls})
+                    for slug, family, series, name, cls, source, needs_spot, hypothesis in batch]
 
 
 def family_key(slug: str) -> str:
@@ -79,7 +105,8 @@ def load_state(path: Path) -> dict:
 def settings(folder: Path) -> dict:
     cfg = sd.load_config(folder)
     return {"series": cfg["series"], "params": cfg.get("params", []), "source": cfg.get("source", "backfill"),
-            "class": cfg.get("class", ""), "code": sd.code_hash(folder)}
+            "class": cfg.get("class", ""), "code": sd.code_hash(folder),
+            **({"needs_spot": True} if cfg.get("needs_spot") else {})}
 
 
 def prepare(candidate: dict) -> dict:
@@ -90,7 +117,11 @@ def prepare(candidate: dict) -> dict:
         folder.chmod(0o2775)
     strategy, config = folder / "strategy.py", folder / "config.json"
     code = TEMPLATE.read_bytes()
+    if candidate.get("batch") == 2:
+        code += BATCH_TEMPLATE.read_bytes()
     cfg = {k: candidate[k] for k in ("slug", "name", "class", "series", "source", "hypothesis", "family")}
+    if candidate.get("needs_spot"):
+        cfg["needs_spot"] = True
     cfg.update(status="developing", params=[], research_loop_version=1)
     if config.exists() or strategy.exists():
         if not config.exists() or not strategy.exists() or json.loads(config.read_text()) != cfg \
@@ -157,7 +188,8 @@ def eligibility(candidate: dict, runs: list[dict], now: datetime) -> str | None:
         return "legacy parameters or source changed since registration"
     if candidate.get("settings", config) != config:
         return "strategy configuration changed after it was frozen"
-    return coverage(config, now, needs_spot=candidate["kind"] == "legacy" and slug != "mention-sell")
+    return coverage(config, now, needs_spot=config.get("needs_spot")
+                    or (candidate["kind"] == "legacy" and slug != "mention-sell"))
 
 
 def prepare_fit_datasets(slug: str, series: list[str], deadline: float) -> str | None:
@@ -299,7 +331,8 @@ def step(state: dict, path: Path, allow_lockbox: bool, monthly_jobs: int, now: d
                 continue
             if c["status"] != "screen_passed":
                 c["settings"] = config
-                c["screen"] = report = research_screen.screen(TEMPLATE, config, path.parent, deadline)
+                strategy = sd.STRATEGIES / slug / "strategy.py"
+                c["screen"] = report = research_screen.screen(strategy, config, path.parent, deadline)
                 c["status"] = f"screen_{report['status']}"
                 _write_json(path, state)
             if c["status"] == "screen_passed":
