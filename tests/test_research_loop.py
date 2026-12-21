@@ -258,6 +258,39 @@ def test_research_controller_dispatches_without_screening(repo, monkeypatch, sta
     assert job["expected_strategy"] == loop.settings(sd.STRATEGIES / slug)
 
 
+def test_spot_candidate_retries_when_planned_smoke_spot_coverage_arrives(repo, monkeypatch):
+    monkeypatch.setenv("KALSHI_SITE", "research")
+    cutoff = datetime(2026, 11, 1, tzinfo=timezone.utc)
+    monkeypatch.setattr(validate, "LOCKBOX_START", cutoff)
+    monkeypatch.setattr(validate, "recorded_range", lambda series: None)
+    idea = next(c for c in loop.ideas() if c["slug"] == "benchmark-dispersion")
+    slug = idea["slug"]
+    monkeypatch.setattr(loop, "seed_candidates", lambda: [dict(idea, kind="generated")])
+    path = repo / "registry.json"
+    state = loop.load_state(path)
+    day = cutoff.date() - timedelta(days=1)
+    for series in idea["series"]:
+        market_file(repo, "kalshi", series, day)
+    for stream in ("binance_btcusdt", "binance_ethusdt"):
+        root = validate.BACKFILL / "spot" / stream
+        root.mkdir(parents=True)
+        (root / f"{day - timedelta(days=1)}.jsonl.zst").touch()
+    (validate.BACKFILL / "spot" / "binance_btcusdt" / f"{day}.jsonl.zst").touch()
+
+    assert not loop.step(state, path, False, 1, cutoff, time.monotonic() + 30)
+    assert state["dispatches"] == [] and not jobs.Q.exists()
+    state = loop.load_state(path)
+    assert state["candidates"][slug]["status"] == "dev_blocked"
+    assert state["candidates"][slug]["blocked"] == f"missing spot coverage for development smoke date {day}"
+
+    (validate.BACKFILL / "spot" / "binance_ethusdt" / f"{day}.jsonl.zst").touch()
+    assert loop.step(state, path, False, 1, cutoff, time.monotonic() + 30)
+    candidate = state["candidates"][slug]
+    assert candidate["status"] == "queued" and "blocked" not in candidate
+    queued, = (jobs.Q / "queue").glob("*.json")
+    assert json.loads(queued.read_text())["stages"] == ["smoke", "quick", "full"]
+
+
 def test_resume_lockbox_requires_coverage_and_one_job_per_attempt(repo, monkeypatch, capsys):
     monkeypatch.setattr(loop, "seed_candidates", lambda: [dict(loop.ideas()[0], kind="generated")])
     monkeypatch.setattr(screen, "screen", lambda *a: {"status": "passed"})

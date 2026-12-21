@@ -31,16 +31,20 @@ def source_days(series: str, source: str, first: date, last: date) -> set[date]:
     return days
 
 
+def spot_covered_days(series: list[str], days: set[date]) -> set[date]:
+    streams = spot_map(series, backfill=True)
+    if not all(streams.values()):
+        return set()
+    root = validate.BACKFILL / "spot"
+    return {day for day in days if all((root / stream / f"{day}.jsonl.zst").is_file()
+                                       for names in streams.values() for stream in names)}
+
+
 def screen_window(series: list[str], source: str, cutoff: date, needs_spot: bool = False):
     last = cutoff - timedelta(days=1)
     shared = set.intersection(*(source_days(s, source, last - timedelta(days=89), last) for s in series))
     if needs_spot:
-        streams = spot_map(series, backfill=True)
-        if not all(streams.values()):
-            return None
-        for stream in {stream for names in streams.values() for stream in names}:
-            root = validate.BACKFILL / "spot" / stream
-            shared = {day for day in shared if (root / f"{day}.jsonl.zst").is_file()}
+        shared = spot_covered_days(series, shared)
     for day in sorted(shared, reverse=True):
         start = day - timedelta(days=2)
         if {start, start + timedelta(days=1)} <= shared:

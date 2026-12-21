@@ -280,6 +280,22 @@ def reserve(candidate: dict, state: dict, path: Path, stages: list[str], config:
     jobs.publish_job(spec)
 
 
+def smoke_spot_blocker(config: dict) -> str | None:
+    if not config.get("needs_spot"):
+        return None
+    series = config["series"]
+    runs = validate.plan("smoke", series, source=config["source"])
+    if not runs:
+        return "no development smoke window for checking spot coverage"
+    for run in runs:
+        first = run["start"].date()
+        last = (run["end"] - timedelta(microseconds=1)).date()
+        days = {first + timedelta(days=i) for i in range((last - first).days + 1)}
+        if missing := days - research_screen.spot_covered_days(series, days):
+            return f"missing spot coverage for development smoke date {min(missing)}"
+    return None
+
+
 def step(state: dict, path: Path, allow_lockbox: bool, monthly_jobs: int, now: datetime, deadline: float) -> bool:
     """Advance one job; return whether a worker job needs to be observed."""
     candidates = list(state["candidates"].values())
@@ -325,12 +341,16 @@ def step(state: dict, path: Path, allow_lockbox: bool, monthly_jobs: int, now: d
                     reserve(c, state, path, ["lockbox"], settings(sd.STRATEGIES / slug), now)
                     return True
         elif c["kind"] == "generated" and c["status"] in {
-            "registered", "screen_blocked", "screen_passed", "screen_rejected",
+            "registered", "screen_blocked", "screen_passed", "screen_rejected", "dev_blocked",
         }:
             config = prepare(c)
             if c.get("settings", config) != config:
                 c.update(status="job_failed", blocked="configuration changed after screening")
                 continue
+            if reason := smoke_spot_blocker(config):
+                c.update(status="dev_blocked", blocked=reason)
+                continue
+            c.pop("blocked", None)
             reserve(c, state, path, ["smoke", "quick", "full"], config, now)
             return True
     _write_json(path, state)
