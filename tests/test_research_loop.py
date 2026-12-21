@@ -3,6 +3,7 @@ import json
 import time
 from datetime import date, datetime, timedelta, timezone
 
+import pandas as pd
 import pytest
 
 from kalshi_lab import jobs, research_loop as loop, research_screen as screen, strategy_dir as sd, validate
@@ -147,6 +148,28 @@ def test_worker_rejects_frozen_job_after_period_roll(repo, monkeypatch):
     cmd, finish = jobs._sandboxed({"expected_lockbox_start": "2026-10-01T00:00:00+00:00"}, "lockbox", log)
     assert cmd is None and finish(0) == 5
     assert "period changed" in log.getvalue()
+
+
+def test_lockbox_fit_datasets_rebuild_stale_and_missing_prelockbox_cache(repo, monkeypatch):
+    cutoff = datetime(2026, 11, 1, tzinfo=timezone.utc)
+    monkeypatch.setattr(validate, "LOCKBOX_START", cutoff)
+    monkeypatch.setattr(sd, "ROOT", repo)
+    data = repo / "research" / "data"
+    data.mkdir(parents=True)
+    pd.DataFrame({"close": [cutoff - timedelta(days=8)]}).to_parquet(data / "SOL.parquet")
+    rebuilt = []
+
+    def build(cmd, **kwargs):
+        ticker = cmd[-1]
+        rebuilt.append(ticker)
+        assert "--include-lockbox" not in cmd
+        pd.DataFrame({"close": [cutoff - timedelta(days=1)]}).to_parquet(data / f"{ticker}.parquet")
+        return type("Process", (), {"returncode": 0})()
+
+    monkeypatch.setattr(loop.subprocess, "run", build)
+    for _ in range(2):
+        assert loop.prepare_fit_datasets("gbm-recent", ["SOL", "XRP"], time.monotonic() + 30) is None
+    assert rebuilt == ["SOL", "XRP"]
 
 
 def test_research_job_cannot_run_without_worker_sandbox(repo, monkeypatch):

@@ -4,10 +4,14 @@ import argparse
 import fcntl
 import json
 import os
+import subprocess
+import sys
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
+
+import pandas as pd
 
 from . import jobs, research_screen, strategy_dir as sd, validate
 from .recorder.config import spot_map
@@ -18,6 +22,7 @@ TEMPLATE = sd.ROOT / "research" / "loop_strategy.py"
 STATE = sd.ROOT / "results" / "research-loop"
 PASS = {"pass", "strong pass"}
 CRYPTO = ["KXSOL15M", "KXXRP15M", "KXDOGE15M"]
+DATASET_FITS = {"eth-volfav2", "gbm-recent"}
 LOCKBOX_MIN_DAYS = 14
 
 
@@ -144,6 +149,47 @@ def eligibility(candidate: dict, runs: list[dict], now: datetime) -> str | None:
     return coverage(config, now, needs_spot=candidate["kind"] == "legacy" and slug != "mention-sell")
 
 
+def prepare_fit_datasets(slug: str, series: list[str], deadline: float) -> str | None:
+    if slug not in DATASET_FITS:
+        return None
+    research = sd.ROOT / "research"
+    cutoff = pd.Timestamp(validate.LOCKBOX_START)
+
+    def fresh(path: Path) -> bool:
+        try:
+            if not path.stat().st_mode & 0o004:
+                return False
+            close = pd.read_parquet(path, columns=["close"])["close"]
+            return close.min() < cutoff and cutoff - pd.Timedelta(days=2) <= close.max() < cutoff
+        except (OSError, ValueError, TypeError, KeyError):
+            return False
+
+    env = {k: v for k, v in os.environ.items() if k not in {"TAG", "HORIZONS"}}
+    for ticker in series:
+        dataset = research / "data" / f"{ticker}.parquet"
+        if fresh(dataset):
+            continue
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return f"{ticker}: development dataset preparation exceeded the controller time limit"
+        try:
+            proc = subprocess.run([sys.executable, str(research / "build_dataset.py"), ticker], cwd=sd.ROOT,
+                                  env=env, umask=0o002, capture_output=True, text=True, timeout=remaining)
+        except subprocess.TimeoutExpired:
+            return f"{ticker}: development dataset preparation timed out"
+        if proc.returncode or not fresh(dataset):
+            return f"{ticker}: development dataset missing, stale or not strictly pre-lockbox after rebuild"
+    return None
+
+
+def lockbox_blocker(candidate: dict, now: datetime, deadline: float) -> str | None:
+    slug = candidate["slug"]
+    reason = eligibility(candidate, sd.ledger_runs(slug), now)
+    if reason:
+        return reason
+    return prepare_fit_datasets(slug, settings(sd.STRATEGIES / slug)["series"], deadline)
+
+
 def job_location(job_id: str) -> Path | None:
     return next((p for stage in ("queue", "running", "done") if (p := jobs.Q / stage / f"{job_id}.json").exists()), None)
 
@@ -204,11 +250,13 @@ def step(state: dict, path: Path, allow_lockbox: bool, monthly_jobs: int, now: d
                 if spec["stages"] == ["lockbox"]:
                     if not allow_lockbox:
                         return False
-                    reason = eligibility(candidate, sd.ledger_runs(slug), now)
+                    reason = lockbox_blocker(candidate, now, deadline)
                     if reason or spec["expected_lockbox_start"] != validate.LOCKBOX_START.isoformat():
-                        candidate.update(status="job_failed", blocked=reason or "lockbox period changed")
+                        candidate.update(status="registered" if candidate["kind"] == "legacy" else "full_promising",
+                                         blocked=reason or "lockbox period changed")
                         del candidate["pending"]
-                        continue
+                        _write_json(path, state)
+                        return False
                 elif settings(sd.STRATEGIES / slug) != candidate["settings"]:
                     candidate.update(status="job_failed", blocked="configuration changed before submission")
                     del candidate["pending"]
@@ -226,7 +274,7 @@ def step(state: dict, path: Path, allow_lockbox: bool, monthly_jobs: int, now: d
             break
         if (c["kind"] == "legacy" and c["status"] == "registered") or c["status"] == "full_promising":
             if allow_lockbox:
-                reason = eligibility(c, sd.ledger_runs(slug), now)
+                reason = lockbox_blocker(c, now, deadline)
                 if reason:
                     c["blocked"] = reason
                 else:
