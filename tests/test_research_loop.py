@@ -237,12 +237,13 @@ def test_hypotheses_trade_only_after_a_reversal_in_engine():
         BookSnapshot(2, "W", {490: 50}, {490: 50}),
         BookSnapshot(2 * NS, "W", {490: 50}, {490: 50}),
         BookSnapshot(850 * NS, "W", {590: 50}, {390: 50}),
-        BookSnapshot(950 * NS, "W", {560: 50}, {420: 50}),
-        BookSnapshot(952 * NS, "W", {560: 50}, {420: 50}),
+        BookSnapshot(950 * NS, "W", {580: 50}, {400: 50}),
+        BookSnapshot(951 * NS, "W", {570: 50}, {410: 50}),
+        BookSnapshot(954 * NS, "W", {570: 50}, {410: 50}),
         MarketInfo(5000 * NS, "W", "KXHIGHNY", 0, 5000 * NS, None, "no"),
     ]
     for name, events, side, earliest in (("CryptoFlowExhaustion", crypto, Side.BUY, 205),
-                                         ("WeatherQuoteReversal", weather, Side.SELL, 950)):
+                                         ("WeatherQuoteReversal", weather, Side.SELL, 951)):
         strategy = load_strategy(f"{loop.TEMPLATE}:{name}")()
         result = Engine(strategy, events, SimExchange(), cash=1000).run()
         assert [f.side for f in result.fills] == [side]

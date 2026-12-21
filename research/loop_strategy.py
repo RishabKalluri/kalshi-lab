@@ -66,12 +66,16 @@ class WeatherQuoteReversal(ResearchEntry):
             rows = self.history.setdefault(ticker, deque())
             while len(rows) > 1 and rows[1][0] <= ctx.now - self.p.lookback * NS:
                 rows.popleft()
+            if rows and rows[-1][1] == book.mid:
+                continue
             if rows and rows[0][0] <= ctx.now - self.p.lookback * NS:
                 base = rows[0][1]
-                last = rows[-1][1]
-                if last - base >= self.p.jump and last - book.mid >= self.p.retracement and book.mid > base:
-                    self.enter(ctx, ticker, book, Side.SELL)
-                elif base - last >= self.p.jump and book.mid - last >= self.p.retracement and book.mid < base:
-                    self.enter(ctx, ticker, book, Side.BUY)
-            if not rows or rows[-1][1] != book.mid:
-                rows.append((ctx.now, book.mid))
+                if book.mid > base:
+                    peak = max(mid for _, mid in rows)
+                    if peak - base >= self.p.jump and peak - book.mid >= self.p.retracement:
+                        self.enter(ctx, ticker, book, Side.SELL)
+                elif book.mid < base:
+                    trough = min(mid for _, mid in rows)
+                    if base - trough >= self.p.jump and book.mid - trough >= self.p.retracement:
+                        self.enter(ctx, ticker, book, Side.BUY)
+            rows.append((ctx.now, book.mid))
