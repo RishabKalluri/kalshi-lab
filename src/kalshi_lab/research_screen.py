@@ -2,6 +2,7 @@
 
 import csv
 import json
+import os
 import subprocess
 import sys
 import time as clock
@@ -83,6 +84,8 @@ def summarize_replay(out: Path) -> dict:
 
 def screen(template: Path, config: dict, scratch: Path, deadline: float) -> dict:
     """Compare the instant-touch estimate with actual engine execution on the same development window."""
+    if os.environ.get("KALSHI_SITE") == "research":
+        return {"status": "blocked", "reason": "unsandboxed development screens cannot run on the research server"}
     series, source = config["series"], config.get("source", "backfill")
     window = screen_window(series, source, validate.LOCKBOX_START.date(), needs_spot=config.get("needs_spot", False))
     if not window:

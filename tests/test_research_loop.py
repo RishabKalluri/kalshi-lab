@@ -56,7 +56,24 @@ def test_proxy_uses_rounded_fees_for_yes_and_no(repo):
     assert screen.quote_proxy(repo) == {"contracts": 2.0, "fees": 0.04, "pnl": 1.06}
 
 
+def test_development_screen_refuses_to_launch_on_research_server(repo, monkeypatch):
+    cutoff = datetime(2026, 11, 1, tzinfo=timezone.utc)
+    monkeypatch.setattr(validate, "LOCKBOX_START", cutoff)
+    monkeypatch.setenv("KALSHI_SITE", "research")
+    for i in range(1, 4):
+        market_file(repo, "kalshi", "KXSOL15M", cutoff.date() - timedelta(days=i))
+
+    def replay(*args, **kwargs):
+        pytest.fail("research server must not launch an unsandboxed replay")
+
+    monkeypatch.setattr(screen.subprocess, "run", replay)
+    result = screen.screen(loop.TEMPLATE, {"series": ["KXSOL15M"], "class": "CryptoFlowExhaustion"}, repo,
+                           time.monotonic() + 30)
+    assert result == {"status": "blocked", "reason": "unsandboxed development screens cannot run on the research server"}
+
+
 def test_quote_proxy_is_calibrated_with_both_engine_latencies(repo, monkeypatch):
+    monkeypatch.delenv("KALSHI_SITE", raising=False)
     cutoff = datetime(2026, 11, 1, tzinfo=timezone.utc)
     monkeypatch.setattr(validate, "LOCKBOX_START", cutoff)
     for i in range(1, 4):
