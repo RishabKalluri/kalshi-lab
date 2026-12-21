@@ -35,6 +35,8 @@ applies, with the differences below.
 
 ## Pick ideas worth the time
 Before you commit to an idea (and write it in the report), estimate from development data:
+- **Freshness & coverage:** run `uv run kalshi-lab data --check` (or `--json`) first and skip any series flagged
+  `STALE` or `THIN` (validation stages refuse stale or thin series automatically).
 - **Opportunities:** how many markets per month it would trade. The full walk-forward needs a few hundred trades over
   the development months to show a confidence interval above zero; an idea that trades a handful of markets a week
   can't be proven even if it's real. Rare-event ideas (one time slot a week, a few news days a year) need a very large

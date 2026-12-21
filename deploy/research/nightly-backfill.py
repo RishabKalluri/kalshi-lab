@@ -4,6 +4,7 @@ import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 
+from kalshi_lab.data.coverage import write_manifest
 from kalshi_lab.storage import DATA
 
 SERIES = ("KXBTC15M", "KXETH15M", "KXSOL15M", "KXGOLD15M", "KXXRP15M", "KXDOGE15M")
@@ -30,6 +31,7 @@ def main():
         sys.executable, "-m", "kalshi_lab", "backfill", "--series", *SERIES,
         "--start", start.isoformat(), "--end", end.isoformat(), "--strict",
     ])
+    write_manifest(DATA / "backfill" / "coverage.json", series=list(SERIES), data_root=DATA, as_of=end)
     subprocess.check_call([sys.executable, "-m", "kalshi_lab", "s3-push", "--dirs", "backfill", "--no-trim"])
     tmp = checkpoint.with_suffix(".tmp")
     tmp.write_text(end.isoformat() + "\n")
