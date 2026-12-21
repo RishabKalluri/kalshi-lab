@@ -225,3 +225,27 @@ def test_data_status_cli_json_and_check(tmp_path, monkeypatch, capsys):
         v.data_status(["KXBTC15M", "--check"])
     assert exc.value.code == 1
 
+
+def test_unmatched_books_are_not_counted(tmp_path):
+    now = datetime(2026, 12, 21, 12, 0, tzinfo=UTC)
+    lb = datetime(2026, 11, 1, tzinfo=UTC)
+    _populate_series(
+        tmp_path, "KXHIGHNY", date(2026, 10, 1), date(2026, 12, 20),
+        markets_per_day=5,
+    )
+    # Create book files for tickers that have NO matching trade file
+    d = date(2026, 10, 1)
+    while d <= date(2026, 12, 20):
+        bdir = tmp_path / "backfill" / "books" / "KXHIGHNY" / d.isoformat()
+        bdir.mkdir(parents=True, exist_ok=True)
+        for i in range(5):
+            (bdir / f"KXHIGHNY-UNMATCHED-{d.isoformat()}-{i}.jsonl.zst").write_bytes(b"x")
+        d += timedelta(days=1)
+
+    cov = series_coverage("KXHIGHNY", data_root=tmp_path, as_of=now, lockbox_start=lb, source="books")
+    assert cov["books"]["days"] == 0
+    assert cov["books"]["markets"] == 0
+    assert cov["ok"] is False
+    assert check_series(["KXHIGHNY"], stage="full", source="books", data_root=tmp_path, as_of=now, lockbox_start=lb)
+
+

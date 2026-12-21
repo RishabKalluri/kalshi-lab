@@ -47,23 +47,28 @@ def _resolve_lockbox_start(as_of: datetime, lockbox_start: datetime | None) -> d
     return (first - timedelta(days=1)).replace(day=1)
 
 
-def _scan_day_dirs(root: Path, suffix: str = ".jsonl.zst") -> dict[str, int]:
-    """Return {YYYY-MM-DD: file_count} for non-empty date subdirectories under `root`."""
+def _scan_day_file_names(root: Path, suffix: str = ".jsonl.zst") -> dict[str, set[str]]:
+    """Return {YYYY-MM-DD: set(filenames)} for non-empty date subdirectories under `root`."""
     if not root.is_dir():
         return {}
-    out: dict[str, int] = {}
+    out: dict[str, set[str]] = {}
     with os.scandir(root) as it:
         for entry in it:
             if not entry.is_dir() or not DATE_RE.match(entry.name):
                 continue
-            count = 0
+            names: set[str] = set()
             with os.scandir(entry.path) as files:
                 for f in files:
                     if f.is_file() and f.name.endswith(suffix):
-                        count += 1
-            if count > 0:
-                out[entry.name] = count
+                        names.add(f.name)
+            if names:
+                out[entry.name] = names
     return dict(sorted(out.items()))
+
+
+def _scan_day_dirs(root: Path, suffix: str = ".jsonl.zst") -> dict[str, int]:
+    """Return {YYYY-MM-DD: file_count} for non-empty date subdirectories under `root`."""
+    return {day: len(names) for day, names in _scan_day_file_names(root, suffix).items()}
 
 
 def _scan_day_files(root: Path, suffix: str) -> list[str]:
@@ -114,7 +119,8 @@ def series_coverage(
     lb_cut = lb.strftime("%Y-%m-%d")
 
     # 1. Kalshi settled market trade history
-    k_counts = _scan_day_dirs(bf / "kalshi" / series)
+    k_files = _scan_day_file_names(bf / "kalshi" / series)
+    k_counts = {d: len(names) for d, names in k_files.items()}
     k_days = list(k_counts)
     k_first = k_days[0] if k_days else None
     k_last = k_days[-1] if k_days else None
@@ -175,8 +181,13 @@ def series_coverage(
             "stale_days": _days_between(f_last, today),
         }
 
-    # 4. Historical books + recorded books
-    b_counts = _scan_day_dirs(bf / "books" / series)
+    # 4. Historical books + recorded books (BooksSource only opens books with a matching trade file)
+    b_raw_files = _scan_day_file_names(bf / "books" / series)
+    b_counts = {
+        d: len(names & k_files.get(d, set()))
+        for d, names in b_raw_files.items()
+        if names & k_files.get(d, set())
+    }
     b_days = list(b_counts)
     b_dev_days = [d for d in b_days if d < lb_cut]
     b_lb_days = [d for d in b_days if d >= lb_cut]
