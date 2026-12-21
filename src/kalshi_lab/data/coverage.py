@@ -163,7 +163,16 @@ def series_coverage(
     dev_markets = sum(k_counts[d] for d in dev_days)
     lb_markets = sum(k_counts[d] for d in lb_days)
     total_markets = dev_markets + lb_markets
-    recent_counts = [k_counts[d] for d in k_days[-7:]]
+    if k_last and k_first:
+        last_d = date.fromisoformat(k_last)
+        first_d = date.fromisoformat(k_first)
+        win_start = max(first_d, last_d - timedelta(days=6))
+        recent_counts = [
+            k_counts.get((win_start + timedelta(days=i)).isoformat(), 0)
+            for i in range((last_d - win_start).days + 1)
+        ]
+    else:
+        recent_counts = []
     recent_median = float(median(recent_counts)) if recent_counts else 0.0
 
     kalshi_info = {

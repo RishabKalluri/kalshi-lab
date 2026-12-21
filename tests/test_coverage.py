@@ -287,4 +287,23 @@ def test_empty_downloads_and_book_markers_ignored(tmp_path):
     assert cov_s["ok"] is False
 
 
+def test_missing_recent_days_count_as_zero_in_density(tmp_path):
+    now = datetime(2026, 12, 21, 12, 0, tzinfo=UTC)
+    lb = datetime(2026, 11, 1, tzinfo=UTC)
+    # Populated through Dec 14, then a 5-day gap (Dec 15..19), then Dec 20 resumes
+    _populate_series(
+        tmp_path, "KXBTC15M", date(2026, 10, 1), date(2026, 12, 14),
+        markets_per_day=96, spot_stream="binance_btcusdt", spot_end=date(2026, 12, 20),
+    )
+    _populate_series(
+        tmp_path, "KXBTC15M", date(2026, 12, 20), date(2026, 12, 20),
+        markets_per_day=96,
+    )
+    cov = series_coverage("KXBTC15M", data_root=tmp_path, as_of=now, lockbox_start=lb)
+    assert cov["kalshi"]["recent_median_markets_per_day"] == 0.0
+    assert cov["status"] == "thin"
+    assert cov["ok"] is False
+
+
+
 
