@@ -150,6 +150,26 @@ def test_worker_rejects_frozen_job_after_period_roll(repo, monkeypatch):
     assert "period changed" in log.getvalue()
 
 
+def test_read_verdict_after_worker_completes_job(repo, monkeypatch):
+    slug = "late-finish"
+    now = datetime(2026, 11, 21, tzinfo=timezone.utc)
+    path = repo / "registry.json"
+    candidate = dict(slug=slug, kind="generated", family=slug, status="queued")
+    state = {"version": 1, "candidates": {slug: candidate}, "dispatches": []}
+    loop.reserve(candidate, state, path, ["smoke", "quick", "full"], {"series": ["X"]}, now)
+    original_location = loop.job_location
+
+    def complete_as_checked(job):
+        sd.ledger_append(slug, {"stage": "full", "job": job, "verdict": "promising"})
+        done(job)
+        return original_location(job)
+
+    monkeypatch.setattr(loop, "job_location", complete_as_checked)
+    assert not loop.step(state, path, False, 12, now, time.monotonic() + 30)
+    assert candidate["status"] == "full_promising"
+    assert candidate["last_job"]["verdicts"] == {"full": "promising"}
+
+
 def test_lockbox_fit_datasets_rebuild_stale_and_missing_prelockbox_cache(repo, monkeypatch):
     cutoff = datetime(2026, 11, 1, tzinfo=timezone.utc)
     monkeypatch.setattr(validate, "LOCKBOX_START", cutoff)

@@ -194,7 +194,7 @@ def job_location(job_id: str) -> Path | None:
     return next((p for stage in ("queue", "running", "done") if (p := jobs.Q / stage / f"{job_id}.json").exists()), None)
 
 
-def reconcile(candidate: dict, runs: list[dict]) -> bool:
+def reconcile(candidate: dict) -> bool:
     pending = candidate.get("pending")
     if not pending:
         return False
@@ -205,7 +205,7 @@ def reconcile(candidate: dict, runs: list[dict]) -> bool:
         job = json.loads(location.read_text())
     except json.JSONDecodeError:
         return True
-    records = [r for r in runs if r.get("job") == pending["id"]]
+    records = [r for r in sd.ledger_runs(candidate["slug"]) if r.get("job") == pending["id"]]
     lockbox = pending["stages"] == ["lockbox"]
     candidate["last_job"] = {"id": pending["id"], "status": job["status"],
                              "verdicts": {r["stage"]: r["verdict"] for r in records}}
@@ -244,7 +244,7 @@ def step(state: dict, path: Path, allow_lockbox: bool, monthly_jobs: int, now: d
         slug = candidate["slug"]
         if not sd.ledger_ok(slug):
             raise ValueError(f"{slug}: ledger hash check failed")
-        if reconcile(candidate, sd.ledger_runs(slug)):
+        if reconcile(candidate):
             spec = candidate["pending"]
             if job_location(spec["id"]) is None:
                 if spec["stages"] == ["lockbox"]:
