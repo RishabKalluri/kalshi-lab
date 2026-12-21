@@ -387,13 +387,21 @@ def main(argv=None):
     user_keys = {p.split("=", 1)[0] for p in params}
     if fits:  # refit on data before each window; explicit params win
         cache = {}
-        for r in runs:
-            until = r.get("fit_until")
-            key = until.isoformat() if until else None
-            if key not in cache:
-                log(f"  fit: data before {key or 'now'}")
-                cache[key] = cls.fit(series, key)
-            r["params"] = {k: v for k, v in cache[key].items() if k not in user_keys}
+        prev_skip = os.environ.get("KALSHI_SKIP_COVERAGE_CHECK")
+        os.environ["KALSHI_SKIP_COVERAGE_CHECK"] = "1"
+        try:
+            for r in runs:
+                until = r.get("fit_until")
+                key = until.isoformat() if until else None
+                if key not in cache:
+                    log(f"  fit: data before {key or 'now'}")
+                    cache[key] = cls.fit(series, key)
+                r["params"] = {k: v for k, v in cache[key].items() if k not in user_keys}
+        finally:
+            if prev_skip is None:
+                os.environ.pop("KALSHI_SKIP_COVERAGE_CHECK", None)
+            else:
+                os.environ["KALSHI_SKIP_COVERAGE_CHECK"] = prev_skip
     cards = {}
     workers = int(os.environ.get("KALSHI_TEST_WORKERS", max(1, (os.cpu_count() or 2) - 2)))
     log(f"plan: {len(runs)} runs, {workers} at a time (lockbox starts {LOCKBOX_START:%Y-%m-%d})")

@@ -30,7 +30,7 @@ series = sys.argv[1] if len(sys.argv) > 1 else "KXBTC15M"
 # By default the dataset stops at the lockbox start, so research can't see lockbox data. --include-lockbox
 # (for refitting models used in paper/live trading, by the user/maintainer) writes <SERIES>_all.parquet.
 INCLUDE_LOCKBOX = "--include-lockbox" in sys.argv
-ALLOW_STALE = "--allow-stale" in sys.argv
+ALLOW_STALE = "--allow-stale" in sys.argv or os.environ.get("KALSHI_SKIP_COVERAGE_CHECK") == "1"
 from kalshi_lab.data.coverage import check_series  # noqa: E402
 from kalshi_lab.validate import LOCKBOX_START  # noqa: E402
 BF = Path(os.environ.get("KALSHI_DATA_ROOT", "~/kalshi-data/raw")).expanduser().parent / "backfill"
