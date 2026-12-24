@@ -26,7 +26,7 @@ money (live orders, sizing/bankroll changes on the live trader, funding) needs t
 |---|---|---|
 | Code, strategy folders, hash-chained test ledgers (`results/_ledger/`) | this GitHub repo | `git clone` |
 | All market data: recordings (`raw/`), history (`backfill/`, incl. Predexon order books), live model refits (`models/`) | S3 `s3://kalshi-data-531080694882/` (us-east-1) | `kalshi-lab pull <SERIES>` or `aws s3 sync` (large: don't sync all of it) |
-| Recorder, paper traders, **live trader**, dashboard | trading server, EC2 m7g.large (`ssh kalshi`) | `deploy/push.sh kalshi` to deploy |
+| Recorder, paper traders, **live trader**, dashboard | trading server, EC2 t4g.medium (`ssh kalshi`) | `deploy/push.sh kalshi` to deploy |
 | Tests (official ledger), downloads + refits, strategy agents | on-demand research server, EC2 (`ssh kalshi-research`), stops itself after 30 idle min | `deploy/research.sh start`, deploy `deploy/research/push.sh` |
 | Secrets | **never in git**: `.env`, `~/.kalshi/*.pem`, `~/.ssh/*.pem`, `~/.aws/credentials` | the owner provides them (below) |
 
