@@ -156,6 +156,7 @@ def test_backfill_synthetic_depth_uses_configured_depth():
 def test_lockbox_windows_and_verdict(monkeypatch):
     from datetime import datetime, timezone
     import kalshi_lab.validate as v
+    monkeypatch.setattr(v, "LOCKBOX_START", datetime(2026, 9, 1, tzinfo=timezone.utc))
     monkeypatch.setattr(v, "backfill_days", lambda s: ["2026-01-01", "2026-09-30"])
     monkeypatch.setattr(v, "recorded_range", lambda s: None)
     lb = v.LOCKBOX_START
