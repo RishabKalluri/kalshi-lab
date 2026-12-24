@@ -352,6 +352,15 @@ def main(argv=None):
                 log("LOCKBOX: the code changed since the promising full test. Rerun the full test on this exact code first.")
                 sys.exit(5)
 
+    if not a.force and not a.audit:
+        from .data.coverage import check_series
+        cov_problems = check_series(series, stage=a.stage, source=cfg.get("source", "backfill"),
+                                    data_root=DATA.parent, lockbox_start=LOCKBOX_START)
+        if cov_problems:
+            log(f"COVERAGE: skipping {a.stage} for {series} (stale or thin data; pass --force to override):\n  - " +
+                "\n  - ".join(cov_problems))
+            sys.exit(2)
+
     if a.preflight:
         return
     legacy_code = code_hash(folder, legacy=True) if folder else None
@@ -378,13 +387,21 @@ def main(argv=None):
     user_keys = {p.split("=", 1)[0] for p in params}
     if fits:  # refit on data before each window; explicit params win
         cache = {}
-        for r in runs:
-            until = r.get("fit_until")
-            key = until.isoformat() if until else None
-            if key not in cache:
-                log(f"  fit: data before {key or 'now'}")
-                cache[key] = cls.fit(series, key)
-            r["params"] = {k: v for k, v in cache[key].items() if k not in user_keys}
+        prev_skip = os.environ.get("KALSHI_SKIP_COVERAGE_CHECK")
+        os.environ["KALSHI_SKIP_COVERAGE_CHECK"] = "1"
+        try:
+            for r in runs:
+                until = r.get("fit_until")
+                key = until.isoformat() if until else None
+                if key not in cache:
+                    log(f"  fit: data before {key or 'now'}")
+                    cache[key] = cls.fit(series, key)
+                r["params"] = {k: v for k, v in cache[key].items() if k not in user_keys}
+        finally:
+            if prev_skip is None:
+                os.environ.pop("KALSHI_SKIP_COVERAGE_CHECK", None)
+            else:
+                os.environ["KALSHI_SKIP_COVERAGE_CHECK"] = prev_skip
     cards = {}
     workers = int(os.environ.get("KALSHI_TEST_WORKERS", max(1, (os.cpu_count() or 2) - 2)))
     log(f"plan: {len(runs)} runs, {workers} at a time (lockbox starts {LOCKBOX_START:%Y-%m-%d})")
@@ -499,31 +516,57 @@ def audit(argv=None):
 
 
 def data_status(argv=None):
-    """`kalshi-lab data [SERIES ...]`: what history exists locally and how it splits into development vs lockbox."""
+    """`kalshi-lab data [SERIES ...] [--json] [--check] [--stage ...]`: per-series freshness and coverage."""
     import argparse
 
-    from .recorder.config import MARKETS, spot_map
+    from .data.coverage import check_series, coverage_manifest
     ap = argparse.ArgumentParser(prog="kalshi-lab data")
     ap.add_argument("series", nargs="*")
+    ap.add_argument("--json", action="store_true", help="output machine-readable coverage manifest JSON")
+    ap.add_argument("--check", action="store_true", help="exit non-zero if any series has stale or thin data")
+    ap.add_argument("--stage", default="research", choices=["smoke", "quick", "full", "lockbox", "research"],
+                    help="stage thresholds to check with --check (default: research)")
     a = ap.parse_args(argv)
     series = a.series or sorted(p.name for p in (BACKFILL / "kalshi").glob("*") if p.is_dir())
-    print(f"lockbox starts {LOCKBOX_START:%Y-%m-%d}: never use data on/after it in research or ad-hoc backtests.\n")
-    for s in series:
-        days = backfill_days([s])
-        rec = recorded_range([s])
-        spot = spot_map([s], backfill=True).get(s, [])
-        have_spot = [n for n in spot if (BACKFILL / "spot" / n).exists()]
-        print(f"{s}: {'configured' if s in MARKETS else 'NOT in MARKETS config (trades only, no spot/recording)'}")
-        if days:
-            dev = [d for d in days if d < f"{LOCKBOX_START:%Y-%m-%d}"]
-            print(f"  history  {days[0]} -> {days[-1]} ({len(days)} days) | development {len(dev)} days | "
-                  f"lockbox {len(days) - len(dev)} days")
-        else:
-            print("  history  none (download: kalshi-lab backfill --series ... on the server, or ask the user)")
-        print(f"  spot     {', '.join(have_spot) or 'none'}" + (f" (expected {spot})" if spot and not have_spot else ""))
-        print(f"  books    {'recorded ' + rec[0].strftime('%Y-%m-%d') + ' -> ' + rec[1].strftime('%Y-%m-%d') if rec else 'not recorded'}")
-        from .data.flow import FLOW, flow_sources
-        for src in flow_sources(s).values():
-            fd = sorted(p.stem for p in (FLOW / src).glob("*.parquet"))
-            print(f"  flow     {src}: " + (f"{fd[0]} -> {fd[-1]} ({len(fd)} days)" if fd else
-                                          "not on this laptop (kalshi-lab pull; if the server lacks it, ask the user)"))
+    manifest = coverage_manifest(series=series, data_root=DATA.parent, lockbox_start=LOCKBOX_START)
+    if a.json:
+        print(json.dumps(manifest, indent=2))
+    else:
+        print(f"lockbox starts {LOCKBOX_START:%Y-%m-%d}: never use data on/after it in research or ad-hoc backtests.\n")
+        for s, cov in manifest["series"].items():
+            k, sp, bk, rc = cov["kalshi"], cov["spot"], cov["books"], cov["recorded"]
+            badge = cov["status"].upper()
+            cfg_note = "configured" if cov["configured"] else "NOT in MARKETS config (trades only, no spot/recording)"
+            print(f"{s} [{badge}]: {cfg_note}")
+            if k["days"]:
+                print(f"  history  {k['first_day']} -> {k['last_day']} ({k['days']} days, {k['markets']} markets, "
+                      f"age {k['stale_days']}d) | dev {k['dev_days']}d ({k['dev_markets']} mkts) | "
+                      f"lockbox {k['lockbox_days']}d ({k['lockbox_markets']} mkts)")
+            else:
+                print("  history  none (download: kalshi-lab backfill --series ... on the server, or ask the user)")
+            if sp is not None:
+                if sp["days"]:
+                    lag = f", lag {sp['lag_days']}d" if sp["lag_days"] is not None else ""
+                    print(f"  spot     {sp['stream']}: {sp['first_day']} -> {sp['last_day']} "
+                          f"({sp['days']} days{lag}, overlap {sp['overlap_days']}d)")
+                else:
+                    print(f"  spot     none (expected [{sp['stream']}])")
+            else:
+                print("  spot     none")
+            book_parts = []
+            if rc["days"]:
+                book_parts.append(f"recorded {rc['first_day']} -> {rc['last_day']} ({rc['days']}d)")
+            if bk["days"]:
+                book_parts.append(f"historical {bk['first_day']} -> {bk['last_day']} ({bk['days']}d, {bk['markets']} mkts)")
+            print(f"  books    {'; '.join(book_parts) or 'not recorded'}")
+            for src, fi in cov["flow"].items():
+                print(f"  flow     {src}: " + (f"{fi['first_day']} -> {fi['last_day']} ({fi['days']} days, age {fi['stale_days']}d)"
+                                              if fi["days"] else
+                                              "not on this machine (kalshi-lab pull; if the server lacks it, ask the user)"))
+            stage_issues = cov["freshness_issues"] + (cov["lockbox_issues"] if a.stage == "lockbox" else cov["dev_issues"])
+            for iss in stage_issues:
+                print(f"  ISSUE    {iss}")
+    if a.check:
+        problems = check_series(series, stage=a.stage, data_root=DATA.parent, lockbox_start=LOCKBOX_START)
+        if problems:
+            sys.exit(1)
