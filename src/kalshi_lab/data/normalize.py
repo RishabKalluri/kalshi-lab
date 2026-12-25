@@ -72,7 +72,7 @@ def spot(ts: int, m: dict, stream: str):
             bid, ask = _f(d.get("bidPx")), _f(d.get("askPx"))
             yield SpotTick(ts, src, (bid + ask) / 2 if bid and ask else float(d["last"]), bid, ask)
     elif src.startswith("coinbase"):
-        if m.get("type") == "ticker":
+        if m.get("type") == "ticker" and m.get("price"):  # the feed occasionally sends price ""
             yield SpotTick(ts, src, float(m["price"]), _f(m.get("best_bid")), _f(m.get("best_ask")))
     elif src.startswith("kraken"):
         ch = m.get("channel")

@@ -89,6 +89,575 @@
    "lockbox_start": "2026-11-01T00:00:00+00:00",
    "prev": "7e978bc18e5784978ec6811ff06d291f71d6596691909cc37d8eba3a97700c71",
    "hash": "a8c3b5715f0cf7cd010ee3a6ec4eeb6d09ba0fec83bc3e15857405afb5df70ab"
+  },
+  {
+   "stage": "smoke",
+   "job": "eth-late-maker-1225-072437",
+   "started": "2026-12-25T07:24:43.162472+00:00",
+   "finished": "2026-12-25T07:24:45.308775+00:00",
+   "git": "0cbba97+dirty",
+   "code": "6d8ca08dc3e548d8",
+   "code_v": 2,
+   "series": [
+    "KXETH15M"
+   ],
+   "derived_from": "sol-late-maker",
+   "params": [],
+   "note": "Full run retried after freeing research-server disk",
+   "iteration": 1,
+   "windows": {
+    "smoke": [
+     "2026-10-31T18:00:00+00:00",
+     "2026-11-01T00:00:00+00:00"
+    ]
+   },
+   "cards": {
+    "smoke": {
+     "pnl": 10.22,
+     "contracts": 103.58,
+     "markets": 10,
+     "fees": 0.0,
+     "pnl_per_contract_c": 9.867,
+     "t_stat": 1.32,
+     "max_drawdown": 5.81,
+     "rejects": 0,
+     "ci95_c": [
+      -6.6,
+      17.612
+     ],
+     "days_positive": "2/2"
+    }
+   },
+   "verdict": "passed",
+   "gate": null,
+   "crashed": false,
+   "lockbox_start": "2026-11-01T00:00:00+00:00",
+   "prev": "a8c3b5715f0cf7cd010ee3a6ec4eeb6d09ba0fec83bc3e15857405afb5df70ab",
+   "hash": "f070ea731a39fb1b652d97b9654efebf39ea3e41a4e7912bccf8135799d745dc"
+  },
+  {
+   "stage": "quick",
+   "job": "eth-late-maker-1225-072437",
+   "started": "2026-12-25T07:24:48.573160+00:00",
+   "finished": "2026-12-25T07:25:00.820792+00:00",
+   "git": "0cbba97+dirty",
+   "code": "6d8ca08dc3e548d8",
+   "code_v": 2,
+   "series": [
+    "KXETH15M"
+   ],
+   "derived_from": "sol-late-maker",
+   "params": [],
+   "note": "Full run retried after freeing research-server disk",
+   "iteration": 1,
+   "windows": {
+    "quick-backfill": [
+     "2026-10-29T00:00:00+00:00",
+     "2026-11-01T00:00:00+00:00"
+    ]
+   },
+   "cards": {
+    "quick-backfill": {
+     "pnl": 33.53,
+     "contracts": 725.76,
+     "markets": 86,
+     "fees": 0.0,
+     "pnl_per_contract_c": 4.62,
+     "t_stat": 1.24,
+     "max_drawdown": 27.3,
+     "rejects": 0,
+     "ci95_c": [
+      -2.751,
+      11.235
+     ],
+     "days_positive": "3/4"
+    }
+   },
+   "verdict": "passed",
+   "gate": null,
+   "crashed": false,
+   "lockbox_start": "2026-11-01T00:00:00+00:00",
+   "prev": "f070ea731a39fb1b652d97b9654efebf39ea3e41a4e7912bccf8135799d745dc",
+   "hash": "56445d55b9d7b51709d02646f0dbc3e1fd0c79d506f31dd4b4186365bb461ebc"
+  },
+  {
+   "stage": "full",
+   "job": "eth-late-maker-1225-072437",
+   "started": "2026-12-25T07:25:04.430761+00:00",
+   "finished": "2026-12-25T08:05:56.416563+00:00",
+   "git": "0cbba97+dirty",
+   "code": "6d8ca08dc3e548d8",
+   "code_v": 2,
+   "series": [
+    "KXETH15M"
+   ],
+   "derived_from": "sol-late-maker",
+   "params": [],
+   "note": "Full run retried after freeing research-server disk",
+   "iteration": 1,
+   "windows": {
+    "wf-2025-12": [
+     "2025-12-10T00:00:00+00:00",
+     "2026-01-01T00:00:00+00:00"
+    ],
+    "wf-2026-01": [
+     "2026-01-01T00:00:00+00:00",
+     "2026-02-01T00:00:00+00:00"
+    ],
+    "wf-2026-02": [
+     "2026-02-01T00:00:00+00:00",
+     "2026-03-01T00:00:00+00:00"
+    ],
+    "wf-2026-03": [
+     "2026-03-01T00:00:00+00:00",
+     "2026-04-01T00:00:00+00:00"
+    ],
+    "wf-2026-04": [
+     "2026-04-01T00:00:00+00:00",
+     "2026-05-01T00:00:00+00:00"
+    ],
+    "wf-2026-05": [
+     "2026-05-01T00:00:00+00:00",
+     "2026-06-01T00:00:00+00:00"
+    ],
+    "wf-2026-06": [
+     "2026-06-01T00:00:00+00:00",
+     "2026-07-01T00:00:00+00:00"
+    ],
+    "wf-2026-07": [
+     "2026-07-01T00:00:00+00:00",
+     "2026-08-01T00:00:00+00:00"
+    ],
+    "wf-2026-08": [
+     "2026-08-01T00:00:00+00:00",
+     "2026-09-01T00:00:00+00:00"
+    ],
+    "wf-2026-09": [
+     "2026-09-01T00:00:00+00:00",
+     "2026-10-01T00:00:00+00:00"
+    ],
+    "wf-2026-10": [
+     "2026-10-01T00:00:00+00:00",
+     "2026-11-01T00:00:00+00:00"
+    ],
+    "lat2x-2026-08": [
+     "2026-08-01T00:00:00+00:00",
+     "2026-09-01T00:00:00+00:00"
+    ],
+    "lat2x-2026-09": [
+     "2026-09-01T00:00:00+00:00",
+     "2026-10-01T00:00:00+00:00"
+    ],
+    "lat2x-2026-10": [
+     "2026-10-01T00:00:00+00:00",
+     "2026-11-01T00:00:00+00:00"
+    ]
+   },
+   "cards": {
+    "wf-2025-12": {
+     "pnl": 7.05,
+     "contracts": 140.0,
+     "markets": 18,
+     "fees": 0.0,
+     "pnl_per_contract_c": 5.036,
+     "t_stat": 0.62,
+     "max_drawdown": 9.72,
+     "rejects": 0,
+     "ci95_c": [
+      -13.645,
+      15.154
+     ],
+     "days_positive": "10/12"
+    },
+    "wf-2026-01": {
+     "pnl": 2.26,
+     "contracts": 2601.0,
+     "markets": 352,
+     "fees": 0.0,
+     "pnl_per_contract_c": 0.087,
+     "t_stat": 0.04,
+     "max_drawdown": 41.22,
+     "rejects": 0,
+     "ci95_c": [
+      -3.856,
+      3.987
+     ],
+     "days_positive": "15/31"
+    },
+    "wf-2026-02": {
+     "pnl": 183.03,
+     "contracts": 4939.0,
+     "markets": 553,
+     "fees": 0.0,
+     "pnl_per_contract_c": 3.706,
+     "t_stat": 2.68,
+     "max_drawdown": 46.63,
+     "rejects": 0,
+     "ci95_c": [
+      1.005,
+      6.333
+     ],
+     "days_positive": "23/29"
+    },
+    "wf-2026-03": {
+     "pnl": 19.41,
+     "contracts": 4676.0,
+     "markets": 557,
+     "fees": 0.0,
+     "pnl_per_contract_c": 0.415,
+     "t_stat": 0.26,
+     "max_drawdown": 59.38,
+     "rejects": 0,
+     "ci95_c": [
+      -2.808,
+      3.449
+     ],
+     "days_positive": "17/31"
+    },
+    "wf-2026-04": {
+     "pnl": 61.83,
+     "contracts": 5935.51,
+     "markets": 663,
+     "fees": 0.0,
+     "pnl_per_contract_c": 1.042,
+     "t_stat": 0.7,
+     "max_drawdown": 72.84,
+     "rejects": 0,
+     "ci95_c": [
+      -1.972,
+      3.869
+     ],
+     "days_positive": "16/30"
+    },
+    "wf-2026-05": {
+     "pnl": 81.42,
+     "contracts": 8954.6,
+     "markets": 986,
+     "fees": 0.0,
+     "pnl_per_contract_c": 0.909,
+     "t_stat": 0.76,
+     "max_drawdown": 143.35,
+     "rejects": 0,
+     "ci95_c": [
+      -1.487,
+      3.136
+     ],
+     "days_positive": "18/31"
+    },
+    "wf-2026-06": {
+     "pnl": -39.22,
+     "contracts": 3488.01,
+     "markets": 431,
+     "fees": 0.0,
+     "pnl_per_contract_c": -1.124,
+     "t_stat": -0.56,
+     "max_drawdown": 126.41,
+     "rejects": 0,
+     "ci95_c": [
+      -5.181,
+      2.588
+     ],
+     "days_positive": "17/30"
+    },
+    "wf-2026-07": {
+     "pnl": 230.93,
+     "contracts": 5171.19,
+     "markets": 541,
+     "fees": 0.0,
+     "pnl_per_contract_c": 4.466,
+     "t_stat": 2.93,
+     "max_drawdown": 40.33,
+     "rejects": 0,
+     "ci95_c": [
+      1.454,
+      7.313
+     ],
+     "days_positive": "23/31"
+    },
+    "wf-2026-08": {
+     "pnl": 194.26,
+     "contracts": 8010.63,
+     "markets": 869,
+     "fees": 0.0,
+     "pnl_per_contract_c": 2.425,
+     "t_stat": 1.92,
+     "max_drawdown": 49.57,
+     "rejects": 0,
+     "ci95_c": [
+      -0.238,
+      4.936
+     ],
+     "days_positive": "19/32"
+    },
+    "wf-2026-09": {
+     "pnl": 187.11,
+     "contracts": 7293.03,
+     "markets": 760,
+     "fees": 0.0,
+     "pnl_per_contract_c": 2.566,
+     "t_stat": 1.91,
+     "max_drawdown": 57.23,
+     "rejects": 0,
+     "ci95_c": [
+      -0.11,
+      5.207
+     ],
+     "days_positive": "23/30"
+    },
+    "wf-2026-10": {
+     "pnl": -40.25,
+     "contracts": 6797.15,
+     "markets": 795,
+     "fees": 0.0,
+     "pnl_per_contract_c": -0.592,
+     "t_stat": -0.41,
+     "max_drawdown": 128.13,
+     "rejects": 0,
+     "ci95_c": [
+      -3.605,
+      2.176
+     ],
+     "days_positive": "17/32"
+    },
+    "lat2x-2026-08": {
+     "pnl": 191.28,
+     "contracts": 8032.53,
+     "markets": 850,
+     "fees": 0.0,
+     "pnl_per_contract_c": 2.381,
+     "t_stat": 1.87,
+     "max_drawdown": 46.68,
+     "rejects": 0,
+     "ci95_c": [
+      -0.175,
+      4.94
+     ],
+     "days_positive": "20/32"
+    },
+    "lat2x-2026-09": {
+     "pnl": 205.17,
+     "contracts": 7329.35,
+     "markets": 731,
+     "fees": 0.0,
+     "pnl_per_contract_c": 2.799,
+     "t_stat": 2.07,
+     "max_drawdown": 62.8,
+     "rejects": 0,
+     "ci95_c": [
+      0.204,
+      5.264
+     ],
+     "days_positive": "20/30"
+    },
+    "lat2x-2026-10": {
+     "pnl": 15.0,
+     "contracts": 7025.8,
+     "markets": 765,
+     "fees": 0.0,
+     "pnl_per_contract_c": 0.213,
+     "t_stat": 0.15,
+     "max_drawdown": 136.67,
+     "rejects": 0,
+     "ci95_c": [
+      -2.547,
+      3.032
+     ],
+     "days_positive": "21/32"
+    },
+    "POOLED": {
+     "pnl": 887.82,
+     "contracts": 58006.119999999995,
+     "markets": 6525,
+     "pnl_per_contract_c": 1.531,
+     "ci95_c": [
+      0.567,
+      2.387
+     ],
+     "days_positive": "197/317",
+     "max_drawdown": 184.07
+    },
+    "POOLED-lat2x": {
+     "pnl": 411.44,
+     "contracts": 22387.68,
+     "markets": 2346,
+     "pnl_per_contract_c": 1.838,
+     "ci95_c": [
+      0.257,
+      3.332
+     ],
+     "days_positive": "61/93",
+     "max_drawdown": 136.67
+    }
+   },
+   "verdict": "promising",
+   "gate": null,
+   "crashed": false,
+   "lockbox_start": "2026-11-01T00:00:00+00:00",
+   "prev": "56445d55b9d7b51709d02646f0dbc3e1fd0c79d506f31dd4b4186365bb461ebc",
+   "hash": "038f16577194c0db9bf81e3454dccfb2f314efeaf73e4cc7f16d7ac095b025d9"
+  },
+  {
+   "stage": "lockbox",
+   "job": "eth-late-maker-1225-080619",
+   "started": "2026-12-25T08:06:23.522131+00:00",
+   "finished": "2026-12-25T09:53:28.718460+00:00",
+   "git": "0cbba97+dirty",
+   "code": "6d8ca08dc3e548d8",
+   "code_v": 2,
+   "series": [
+    "KXETH15M"
+   ],
+   "derived_from": "sol-late-maker",
+   "params": [],
+   "note": "Official lockbox after promising full walk-forward",
+   "iteration": 2,
+   "windows": {
+    "lockbox-2026-11": [
+     "2026-11-01T00:00:00+00:00",
+     "2026-12-01T00:00:00+00:00"
+    ],
+    "lockbox-2026-12": [
+     "2026-12-01T00:00:00+00:00",
+     "2026-12-25T00:00:00+00:00"
+    ],
+    "lockbox-recorded": [
+     "2026-11-01T00:00:00+00:00",
+     "2026-12-25T07:46:23.519286+00:00"
+    ]
+   },
+   "cards": {
+    "lockbox-2026-11": {
+     "pnl": 65.17,
+     "contracts": 5515.74,
+     "markets": 665,
+     "fees": 0.0,
+     "pnl_per_contract_c": 1.182,
+     "t_stat": 0.78,
+     "max_drawdown": 92.88,
+     "rejects": 0,
+     "ci95_c": [
+      -1.779,
+      4.069
+     ],
+     "days_positive": "16/31"
+    },
+    "lockbox-2026-12": {
+     "pnl": -20.85,
+     "contracts": 2743.95,
+     "markets": 323,
+     "fees": 0.0,
+     "pnl_per_contract_c": -0.76,
+     "t_stat": -0.33,
+     "max_drawdown": 85.16,
+     "rejects": 0,
+     "ci95_c": [
+      -5.168,
+      3.855
+     ],
+     "days_positive": "12/23"
+    }
+   },
+   "verdict": "crashed",
+   "gate": null,
+   "crashed": true,
+   "lockbox_start": "2026-11-01T00:00:00+00:00",
+   "prev": "038f16577194c0db9bf81e3454dccfb2f314efeaf73e4cc7f16d7ac095b025d9",
+   "hash": "b2af0dbabb615682d80e72a6db9c0336badbfa590956c775196b0faf36527b53"
+  },
+  {
+   "stage": "lockbox",
+   "job": "eth-late-maker-1225-095440",
+   "started": "2026-12-25T09:54:44.311864+00:00",
+   "finished": "2026-12-25T13:35:27.043838+00:00",
+   "git": "0cbba97+dirty",
+   "code": "6d8ca08dc3e548d8",
+   "code_v": 2,
+   "series": [
+    "KXETH15M"
+   ],
+   "derived_from": "sol-late-maker",
+   "params": [],
+   "note": "Lockbox rerun: previous attempt crashed on a blank coinbase price in recorded spot data; parser fixed, strategy code unchanged",
+   "iteration": 2,
+   "windows": {
+    "lockbox-2026-11": [
+     "2026-11-01T00:00:00+00:00",
+     "2026-12-01T00:00:00+00:00"
+    ],
+    "lockbox-2026-12": [
+     "2026-12-01T00:00:00+00:00",
+     "2026-12-25T00:00:00+00:00"
+    ],
+    "lockbox-recorded": [
+     "2026-11-01T00:00:00+00:00",
+     "2026-12-25T08:00:00+00:00"
+    ]
+   },
+   "cards": {
+    "lockbox-2026-11": {
+     "pnl": 65.17,
+     "contracts": 5515.74,
+     "markets": 665,
+     "fees": 0.0,
+     "pnl_per_contract_c": 1.182,
+     "t_stat": 0.78,
+     "max_drawdown": 92.88,
+     "rejects": 0,
+     "ci95_c": [
+      -1.779,
+      4.069
+     ],
+     "days_positive": "16/31"
+    },
+    "lockbox-2026-12": {
+     "pnl": -20.85,
+     "contracts": 2743.95,
+     "markets": 323,
+     "fees": 0.0,
+     "pnl_per_contract_c": -0.76,
+     "t_stat": -0.33,
+     "max_drawdown": 85.16,
+     "rejects": 0,
+     "ci95_c": [
+      -5.168,
+      3.855
+     ],
+     "days_positive": "12/23"
+    },
+    "lockbox-recorded": {
+     "pnl": 28.23,
+     "contracts": 705.58,
+     "markets": 77,
+     "fees": 0.0,
+     "pnl_per_contract_c": 4.001,
+     "t_stat": 0.92,
+     "max_drawdown": 27.46,
+     "rejects": 0,
+     "ci95_c": [
+      -4.961,
+      11.818
+     ],
+     "days_positive": "25/34"
+    },
+    "POOLED": {
+     "pnl": 44.32,
+     "contracts": 8259.69,
+     "markets": 988,
+     "pnl_per_contract_c": 0.537,
+     "ci95_c": [
+      -1.992,
+      3.06
+     ],
+     "days_positive": "27/53",
+     "max_drawdown": 92.88
+    }
+   },
+   "verdict": "pass",
+   "gate": null,
+   "crashed": false,
+   "lockbox_start": "2026-11-01T00:00:00+00:00",
+   "prev": "b2af0dbabb615682d80e72a6db9c0336badbfa590956c775196b0faf36527b53",
+   "hash": "5146bb728366b904ac7f633dc40b80516696f33c73d573d87e93c2d8fea8932e"
   }
  ]
 }
