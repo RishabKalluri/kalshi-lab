@@ -51,7 +51,8 @@ the caller's current IP; the trading server's rule must be updated by hand (EC2 
 
 - **Live (real money):** `eth-volfav-kelly`, quarter-Kelly ETH VolFavorite, systemd `kalshi-live-eth-volfav` on the
   trading server (bankroll ~$1.07k, max loss $200). Started 2026-10-21. Kill switch: `touch ~/kalshi-data/KILL`.
-- **Paper:** `xrp-volfav-early`, `rain-maker`, `wkend-rev`, `xrp-tie` (`kalshi-paper@<id>`), NFL paper (`kalshi-nflpaper`).
+- **Paper:** `xrp-volfav-early`, `rain-maker`, `wkend-rev`, `xrp-tie`, `eth-volfav-wide`, `sol-zfav-edge`,
+  `doge-zfav` (`kalshi-paper@<id>`), NFL paper (`kalshi-nflpaper`).
 - **Recorders:** crypto 15M, weather, sports, alts (`kalshi-recorder*`).
 - **Pending (as of 2026-10-27):** lockbox audits of `xrp-volfav-early` and `eth-volfav-wide` (re-run with the fixed audit
   windows, logs in `/home/ubuntu/audit/` on the research server); Kelly + top-40% backtest (`kellywide.log`, same place).
