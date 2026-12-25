@@ -1,0 +1,903 @@
+{
+ "runs": [
+  {
+   "stage": "smoke",
+   "job": "sol-late-maker-1224-211953",
+   "started": "2026-12-24T21:19:56.545960+00:00",
+   "finished": "2026-12-24T21:19:58.173826+00:00",
+   "git": "0cbba97+dirty",
+   "code": "c332d8286762cdda",
+   "code_v": 2,
+   "series": [
+    "KXSOL15M"
+   ],
+   "derived_from": null,
+   "params": [],
+   "note": "",
+   "iteration": 1,
+   "windows": {
+    "smoke": [
+     "2026-10-31T18:00:00+00:00",
+     "2026-11-01T00:00:00+00:00"
+    ]
+   },
+   "cards": {
+    "smoke": {
+     "pnl": 0.0,
+     "contracts": 0,
+     "markets": 0,
+     "fees": 0.0,
+     "pnl_per_contract_c": null,
+     "t_stat": null,
+     "max_drawdown": 0.0,
+     "rejects": 0
+    }
+   },
+   "verdict": "failed",
+   "gate": "no fills in the smoke window (strategy may never trade, or the window is too short)",
+   "crashed": false,
+   "lockbox_start": "2026-11-01T00:00:00+00:00",
+   "prev": "",
+   "hash": "30ed5a7f22b5093aa687a9f7f0c9c87ed27a5f91b39023a6110bc5d2acea59f5"
+  },
+  {
+   "stage": "smoke",
+   "job": "sol-late-maker-1224-212053",
+   "started": "2026-12-24T21:20:56.558314+00:00",
+   "finished": "2026-12-24T21:20:58.182370+00:00",
+   "git": "0cbba97+dirty",
+   "code": "c332d8286762cdda",
+   "code_v": 2,
+   "series": [
+    "KXSOL15M"
+   ],
+   "derived_from": null,
+   "params": [],
+   "note": "Single smoke tune: 2-cent spread and 40-second quote TTL",
+   "iteration": 1,
+   "windows": {
+    "smoke": [
+     "2026-10-31T18:00:00+00:00",
+     "2026-11-01T00:00:00+00:00"
+    ]
+   },
+   "cards": {
+    "smoke": {
+     "pnl": 0.38,
+     "contracts": 5.53,
+     "markets": 1,
+     "fees": 0.0,
+     "pnl_per_contract_c": 6.872,
+     "t_stat": null,
+     "max_drawdown": 0.0,
+     "rejects": 0
+    }
+   },
+   "verdict": "passed",
+   "gate": null,
+   "crashed": false,
+   "lockbox_start": "2026-11-01T00:00:00+00:00",
+   "prev": "30ed5a7f22b5093aa687a9f7f0c9c87ed27a5f91b39023a6110bc5d2acea59f5",
+   "hash": "4eea7f73c96b0e6c183bff8f23502317e840175970ce4063e80415e1ee9de422"
+  },
+  {
+   "stage": "quick",
+   "job": "sol-late-maker-1224-212120",
+   "started": "2026-12-24T21:21:21.559741+00:00",
+   "finished": "2026-12-24T21:21:30.388325+00:00",
+   "git": "0cbba97+dirty",
+   "code": "c332d8286762cdda",
+   "code_v": 2,
+   "series": [
+    "KXSOL15M"
+   ],
+   "derived_from": null,
+   "params": [],
+   "note": "",
+   "iteration": 1,
+   "windows": {
+    "quick-backfill": [
+     "2026-10-29T00:00:00+00:00",
+     "2026-11-01T00:00:00+00:00"
+    ]
+   },
+   "cards": {
+    "quick-backfill": {
+     "pnl": -7.73,
+     "contracts": 115.22,
+     "markets": 16,
+     "fees": 0.0,
+     "pnl_per_contract_c": -6.709,
+     "t_stat": -0.48,
+     "max_drawdown": 15.87,
+     "rejects": 0,
+     "ci95_c": [
+      -33.376,
+      18.371
+     ],
+     "days_positive": "1/3"
+    }
+   },
+   "verdict": "passed",
+   "gate": null,
+   "crashed": false,
+   "lockbox_start": "2026-11-01T00:00:00+00:00",
+   "prev": "4eea7f73c96b0e6c183bff8f23502317e840175970ce4063e80415e1ee9de422",
+   "hash": "a801209a4c4a9ea403829d4a064469f0f32d8f6b5754dcc81f6ddecf15fcc0f3"
+  },
+  {
+   "stage": "full",
+   "job": "sol-late-maker-1224-212120",
+   "started": "2026-12-24T21:21:34.866450+00:00",
+   "finished": "2026-12-24T21:57:06.565344+00:00",
+   "git": "0cbba97+dirty",
+   "code": "c332d8286762cdda",
+   "code_v": 2,
+   "series": [
+    "KXSOL15M"
+   ],
+   "derived_from": null,
+   "params": [],
+   "note": "",
+   "iteration": 1,
+   "windows": {
+    "wf-2026-01": [
+     "2026-01-09T00:00:00+00:00",
+     "2026-02-01T00:00:00+00:00"
+    ],
+    "wf-2026-02": [
+     "2026-02-01T00:00:00+00:00",
+     "2026-03-01T00:00:00+00:00"
+    ],
+    "wf-2026-03": [
+     "2026-03-01T00:00:00+00:00",
+     "2026-04-01T00:00:00+00:00"
+    ],
+    "wf-2026-04": [
+     "2026-04-01T00:00:00+00:00",
+     "2026-05-01T00:00:00+00:00"
+    ],
+    "wf-2026-05": [
+     "2026-05-01T00:00:00+00:00",
+     "2026-06-01T00:00:00+00:00"
+    ],
+    "wf-2026-06": [
+     "2026-06-01T00:00:00+00:00",
+     "2026-07-01T00:00:00+00:00"
+    ],
+    "wf-2026-07": [
+     "2026-07-01T00:00:00+00:00",
+     "2026-08-01T00:00:00+00:00"
+    ],
+    "wf-2026-08": [
+     "2026-08-01T00:00:00+00:00",
+     "2026-09-01T00:00:00+00:00"
+    ],
+    "wf-2026-09": [
+     "2026-09-01T00:00:00+00:00",
+     "2026-10-01T00:00:00+00:00"
+    ],
+    "wf-2026-10": [
+     "2026-10-01T00:00:00+00:00",
+     "2026-11-01T00:00:00+00:00"
+    ],
+    "lat2x-2026-08": [
+     "2026-08-01T00:00:00+00:00",
+     "2026-09-01T00:00:00+00:00"
+    ],
+    "lat2x-2026-09": [
+     "2026-09-01T00:00:00+00:00",
+     "2026-10-01T00:00:00+00:00"
+    ],
+    "lat2x-2026-10": [
+     "2026-10-01T00:00:00+00:00",
+     "2026-11-01T00:00:00+00:00"
+    ]
+   },
+   "cards": {
+    "wf-2026-01": {
+     "pnl": 217.43,
+     "contracts": 1211.0,
+     "markets": 126,
+     "fees": 0.0,
+     "pnl_per_contract_c": 17.955,
+     "t_stat": 3.18,
+     "max_drawdown": 23.0,
+     "rejects": 191,
+     "ci95_c": [
+      9.752,
+      27.51
+     ],
+     "days_positive": "19/21"
+    },
+    "wf-2026-02": {
+     "pnl": 158.54,
+     "contracts": 1942.0,
+     "markets": 226,
+     "fees": 0.0,
+     "pnl_per_contract_c": 8.164,
+     "t_stat": 5.28,
+     "max_drawdown": 11.62,
+     "rejects": 37,
+     "ci95_c": [
+      5.109,
+      10.828
+     ],
+     "days_positive": "24/26"
+    },
+    "wf-2026-03": {
+     "pnl": -58.63,
+     "contracts": 470.0,
+     "markets": 57,
+     "fees": 0.0,
+     "pnl_per_contract_c": -12.474,
+     "t_stat": -1.82,
+     "max_drawdown": 69.33,
+     "rejects": 3,
+     "ci95_c": [
+      -25.193,
+      -0.061
+     ],
+     "days_positive": "16/27"
+    },
+    "wf-2026-04": {
+     "pnl": -11.2,
+     "contracts": 634.56,
+     "markets": 75,
+     "fees": 0.0,
+     "pnl_per_contract_c": -1.765,
+     "t_stat": -0.33,
+     "max_drawdown": 34.01,
+     "rejects": 311,
+     "ci95_c": [
+      -12.35,
+      8.433
+     ],
+     "days_positive": "18/27"
+    },
+    "wf-2026-05": {
+     "pnl": -13.94,
+     "contracts": 770.0,
+     "markets": 88,
+     "fees": 0.0,
+     "pnl_per_contract_c": -1.81,
+     "t_stat": -0.38,
+     "max_drawdown": 44.89,
+     "rejects": 9,
+     "ci95_c": [
+      -11.431,
+      6.756
+     ],
+     "days_positive": "16/26"
+    },
+    "wf-2026-06": {
+     "pnl": 15.19,
+     "contracts": 356.64,
+     "markets": 48,
+     "fees": 0.0,
+     "pnl_per_contract_c": 4.259,
+     "t_stat": 0.73,
+     "max_drawdown": 10.14,
+     "rejects": 0,
+     "ci95_c": [
+      -7.94,
+      14.209
+     ],
+     "days_positive": "16/21"
+    },
+    "wf-2026-07": {
+     "pnl": -32.1,
+     "contracts": 204.21,
+     "markets": 28,
+     "fees": 0.0,
+     "pnl_per_contract_c": -15.719,
+     "t_stat": -1.41,
+     "max_drawdown": 32.47,
+     "rejects": 0,
+     "ci95_c": [
+      -37.596,
+      6.134
+     ],
+     "days_positive": "10/16"
+    },
+    "wf-2026-08": {
+     "pnl": 24.9,
+     "contracts": 913.87,
+     "markets": 122,
+     "fees": 0.0,
+     "pnl_per_contract_c": 2.725,
+     "t_stat": 0.68,
+     "max_drawdown": 25.28,
+     "rejects": 0,
+     "ci95_c": [
+      -5.436,
+      9.936
+     ],
+     "days_positive": "12/17"
+    },
+    "wf-2026-09": {
+     "pnl": 87.82,
+     "contracts": 1646.23,
+     "markets": 179,
+     "fees": 0.0,
+     "pnl_per_contract_c": 5.335,
+     "t_stat": 1.84,
+     "max_drawdown": 25.41,
+     "rejects": 0,
+     "ci95_c": [
+      -0.423,
+      10.839
+     ],
+     "days_positive": "22/29"
+    },
+    "wf-2026-10": {
+     "pnl": -32.9,
+     "contracts": 1128.63,
+     "markets": 124,
+     "fees": 0.0,
+     "pnl_per_contract_c": -2.915,
+     "t_stat": -0.71,
+     "max_drawdown": 46.16,
+     "rejects": 0,
+     "ci95_c": [
+      -10.777,
+      4.752
+     ],
+     "days_positive": "14/31"
+    },
+    "lat2x-2026-08": {
+     "pnl": 34.71,
+     "contracts": 896.26,
+     "markets": 115,
+     "fees": 0.0,
+     "pnl_per_contract_c": 3.873,
+     "t_stat": 0.99,
+     "max_drawdown": 26.04,
+     "rejects": 0,
+     "ci95_c": [
+      -4.79,
+      11.479
+     ],
+     "days_positive": "12/17"
+    },
+    "lat2x-2026-09": {
+     "pnl": 70.71,
+     "contracts": 1515.7,
+     "markets": 163,
+     "fees": 0.0,
+     "pnl_per_contract_c": 4.665,
+     "t_stat": 1.5,
+     "max_drawdown": 30.07,
+     "rejects": 0,
+     "ci95_c": [
+      -1.559,
+      10.69
+     ],
+     "days_positive": "18/29"
+    },
+    "lat2x-2026-10": {
+     "pnl": -57.03,
+     "contracts": 1153.69,
+     "markets": 123,
+     "fees": 0.0,
+     "pnl_per_contract_c": -4.943,
+     "t_stat": -1.18,
+     "max_drawdown": 66.07,
+     "rejects": 0,
+     "ci95_c": [
+      -13.31,
+      2.99
+     ],
+     "days_positive": "13/31"
+    },
+    "POOLED": {
+     "pnl": 355.11,
+     "contracts": 9277.14,
+     "markets": 1073,
+     "pnl_per_contract_c": 3.828,
+     "ci95_c": [
+      1.171,
+      6.574
+     ],
+     "days_positive": "167/241",
+     "max_drawdown": 127.74
+    },
+    "POOLED-lat2x": {
+     "pnl": 48.39,
+     "contracts": 3565.65,
+     "markets": 401,
+     "pnl_per_contract_c": 1.357,
+     "ci95_c": [
+      -3.047,
+      5.479
+     ],
+     "days_positive": "43/77",
+     "max_drawdown": 66.07
+    }
+   },
+   "verdict": "inconclusive",
+   "gate": null,
+   "crashed": false,
+   "lockbox_start": "2026-11-01T00:00:00+00:00",
+   "prev": "a801209a4c4a9ea403829d4a064469f0f32d8f6b5754dcc81f6ddecf15fcc0f3",
+   "hash": "4e2c8a51747c09f845b883a8e21fff5f433d2e9b883433a10044200199b360ba"
+  },
+  {
+   "stage": "smoke",
+   "job": "sol-late-maker-1224-215953",
+   "started": "2026-12-24T21:59:56.897843+00:00",
+   "finished": "2026-12-24T21:59:58.539165+00:00",
+   "git": "0cbba97+dirty",
+   "code": "2fa47830295d78db",
+   "code_v": 2,
+   "series": [
+    "KXSOL15M"
+   ],
+   "derived_from": null,
+   "params": [],
+   "note": "",
+   "iteration": 2,
+   "windows": {
+    "smoke": [
+     "2026-10-31T18:00:00+00:00",
+     "2026-11-01T00:00:00+00:00"
+    ]
+   },
+   "cards": {
+    "smoke": {
+     "pnl": 0.38,
+     "contracts": 5.53,
+     "markets": 1,
+     "fees": 0.0,
+     "pnl_per_contract_c": 6.872,
+     "t_stat": null,
+     "max_drawdown": 0.0,
+     "rejects": 0
+    }
+   },
+   "verdict": "passed",
+   "gate": null,
+   "crashed": false,
+   "lockbox_start": "2026-11-01T00:00:00+00:00",
+   "prev": "4e2c8a51747c09f845b883a8e21fff5f433d2e9b883433a10044200199b360ba",
+   "hash": "b39917682462fd032a2f1e8126f92acd0b36ba8defbf672018554a7f130e2bc8"
+  },
+  {
+   "stage": "quick",
+   "job": "sol-late-maker-1224-220008",
+   "started": "2026-12-24T22:00:11.950693+00:00",
+   "finished": "2026-12-24T22:00:21.466486+00:00",
+   "git": "0cbba97+dirty",
+   "code": "2fa47830295d78db",
+   "code_v": 2,
+   "series": [
+    "KXSOL15M"
+   ],
+   "derived_from": null,
+   "params": [],
+   "note": "",
+   "iteration": 2,
+   "windows": {
+    "quick-backfill": [
+     "2026-10-29T00:00:00+00:00",
+     "2026-11-01T00:00:00+00:00"
+    ]
+   },
+   "cards": {
+    "quick-backfill": {
+     "pnl": -4.67,
+     "contracts": 58.19,
+     "markets": 9,
+     "fees": 0.0,
+     "pnl_per_contract_c": -8.025,
+     "t_stat": -0.53,
+     "max_drawdown": 9.24,
+     "rejects": 0,
+     "ci95_c": [
+      -42.248,
+      14.675
+     ],
+     "days_positive": "1/2"
+    }
+   },
+   "verdict": "passed",
+   "gate": null,
+   "crashed": false,
+   "lockbox_start": "2026-11-01T00:00:00+00:00",
+   "prev": "b39917682462fd032a2f1e8126f92acd0b36ba8defbf672018554a7f130e2bc8",
+   "hash": "601d9f4949d827db763533d79ce1ca2612fea4e7578abf8789a2dae06630d9fe"
+  },
+  {
+   "stage": "full",
+   "job": "sol-late-maker-1224-220008",
+   "started": "2026-12-24T22:00:25.366496+00:00",
+   "finished": "2026-12-25T00:25:24.771443+00:00",
+   "git": "0cbba97+dirty",
+   "code": "2fa47830295d78db",
+   "code_v": 2,
+   "series": [
+    "KXSOL15M"
+   ],
+   "derived_from": null,
+   "params": [],
+   "note": "",
+   "iteration": 2,
+   "windows": {
+    "wf-2026-01": [
+     "2026-01-09T00:00:00+00:00",
+     "2026-02-01T00:00:00+00:00"
+    ],
+    "wf-2026-02": [
+     "2026-02-01T00:00:00+00:00",
+     "2026-03-01T00:00:00+00:00"
+    ],
+    "wf-2026-03": [
+     "2026-03-01T00:00:00+00:00",
+     "2026-04-01T00:00:00+00:00"
+    ],
+    "wf-2026-04": [
+     "2026-04-01T00:00:00+00:00",
+     "2026-05-01T00:00:00+00:00"
+    ],
+    "wf-2026-05": [
+     "2026-05-01T00:00:00+00:00",
+     "2026-06-01T00:00:00+00:00"
+    ],
+    "wf-2026-06": [
+     "2026-06-01T00:00:00+00:00",
+     "2026-07-01T00:00:00+00:00"
+    ],
+    "wf-2026-07": [
+     "2026-07-01T00:00:00+00:00",
+     "2026-08-01T00:00:00+00:00"
+    ],
+    "wf-2026-08": [
+     "2026-08-01T00:00:00+00:00",
+     "2026-09-01T00:00:00+00:00"
+    ],
+    "wf-2026-09": [
+     "2026-09-01T00:00:00+00:00",
+     "2026-10-01T00:00:00+00:00"
+    ],
+    "wf-2026-10": [
+     "2026-10-01T00:00:00+00:00",
+     "2026-11-01T00:00:00+00:00"
+    ],
+    "lat2x-2026-08": [
+     "2026-08-01T00:00:00+00:00",
+     "2026-09-01T00:00:00+00:00"
+    ],
+    "lat2x-2026-09": [
+     "2026-09-01T00:00:00+00:00",
+     "2026-10-01T00:00:00+00:00"
+    ],
+    "lat2x-2026-10": [
+     "2026-10-01T00:00:00+00:00",
+     "2026-11-01T00:00:00+00:00"
+    ]
+   },
+   "cards": {
+    "wf-2026-01": {
+     "pnl": 77.64,
+     "contracts": 798.0,
+     "markets": 98,
+     "fees": 0.0,
+     "pnl_per_contract_c": 9.729,
+     "t_stat": 6.46,
+     "max_drawdown": 9.6,
+     "rejects": 0,
+     "ci95_c": [
+      6.442,
+      11.735
+     ],
+     "days_positive": "19/20"
+    },
+    "wf-2026-02": {
+     "pnl": 129.57,
+     "contracts": 1797.0,
+     "markets": 206,
+     "fees": 0.0,
+     "pnl_per_contract_c": 7.21,
+     "t_stat": 4.67,
+     "max_drawdown": 11.82,
+     "rejects": 0,
+     "ci95_c": [
+      3.861,
+      9.877
+     ],
+     "days_positive": "22/25"
+    },
+    "wf-2026-03": {
+     "pnl": 2.74,
+     "contracts": 263.0,
+     "markets": 33,
+     "fees": 0.0,
+     "pnl_per_contract_c": 1.042,
+     "t_stat": 0.18,
+     "max_drawdown": 21.5,
+     "rejects": 0,
+     "ci95_c": [
+      -11.316,
+      10.547
+     ],
+     "days_positive": "19/23"
+    },
+    "wf-2026-04": {
+     "pnl": 0.87,
+     "contracts": 355.56,
+     "markets": 47,
+     "fees": 0.0,
+     "pnl_per_contract_c": 0.245,
+     "t_stat": 0.04,
+     "max_drawdown": 19.83,
+     "rejects": 0,
+     "ci95_c": [
+      -11.363,
+      9.861
+     ],
+     "days_positive": "19/22"
+    },
+    "wf-2026-05": {
+     "pnl": -16.75,
+     "contracts": 508.86,
+     "markets": 57,
+     "fees": 0.0,
+     "pnl_per_contract_c": -3.292,
+     "t_stat": -0.61,
+     "max_drawdown": 31.41,
+     "rejects": 0,
+     "ci95_c": [
+      -14.981,
+      6.037
+     ],
+     "days_positive": "15/23"
+    },
+    "wf-2026-06": {
+     "pnl": -9.58,
+     "contracts": 271.82,
+     "markets": 34,
+     "fees": 0.0,
+     "pnl_per_contract_c": -3.524,
+     "t_stat": -0.49,
+     "max_drawdown": 17.33,
+     "rejects": 0,
+     "ci95_c": [
+      -17.887,
+      8.741
+     ],
+     "days_positive": "13/17"
+    },
+    "wf-2026-07": {
+     "pnl": 8.57,
+     "contracts": 107.29,
+     "markets": 16,
+     "fees": 0.0,
+     "pnl_per_contract_c": 7.988,
+     "t_stat": 1.48,
+     "max_drawdown": 3.61,
+     "rejects": 0,
+     "ci95_c": [
+      -3.371,
+      14.753
+     ],
+     "days_positive": "8/11"
+    },
+    "wf-2026-08": {
+     "pnl": 6.85,
+     "contracts": 672.44,
+     "markets": 88,
+     "fees": 0.0,
+     "pnl_per_contract_c": 1.019,
+     "t_stat": 0.23,
+     "max_drawdown": 26.01,
+     "rejects": 0,
+     "ci95_c": [
+      -7.877,
+      9.153
+     ],
+     "days_positive": "9/15"
+    },
+    "wf-2026-09": {
+     "pnl": 75.19,
+     "contracts": 1017.88,
+     "markets": 119,
+     "fees": 0.0,
+     "pnl_per_contract_c": 7.387,
+     "t_stat": 2.97,
+     "max_drawdown": 15.39,
+     "rejects": 0,
+     "ci95_c": [
+      2.465,
+      11.682
+     ],
+     "days_positive": "23/28"
+    },
+    "wf-2026-10": {
+     "pnl": -19.63,
+     "contracts": 611.77,
+     "markets": 78,
+     "fees": 0.0,
+     "pnl_per_contract_c": -3.209,
+     "t_stat": -0.66,
+     "max_drawdown": 27.09,
+     "rejects": 0,
+     "ci95_c": [
+      -13.297,
+      5.81
+     ],
+     "days_positive": "16/29"
+    },
+    "lat2x-2026-08": {
+     "pnl": 25.67,
+     "contracts": 660.13,
+     "markets": 84,
+     "fees": 0.0,
+     "pnl_per_contract_c": 3.889,
+     "t_stat": 0.95,
+     "max_drawdown": 15.72,
+     "rejects": 0,
+     "ci95_c": [
+      -4.821,
+      11.33
+     ],
+     "days_positive": "10/15"
+    },
+    "lat2x-2026-09": {
+     "pnl": 60.44,
+     "contracts": 937.87,
+     "markets": 111,
+     "fees": 0.0,
+     "pnl_per_contract_c": 6.444,
+     "t_stat": 2.34,
+     "max_drawdown": 17.07,
+     "rejects": 0,
+     "ci95_c": [
+      0.799,
+      11.331
+     ],
+     "days_positive": "23/28"
+    },
+    "lat2x-2026-10": {
+     "pnl": -39.54,
+     "contracts": 646.75,
+     "markets": 76,
+     "fees": 0.0,
+     "pnl_per_contract_c": -6.114,
+     "t_stat": -1.19,
+     "max_drawdown": 43.66,
+     "rejects": 0,
+     "ci95_c": [
+      -15.923,
+      3.34
+     ],
+     "days_positive": "15/29"
+    },
+    "POOLED": {
+     "pnl": 255.47,
+     "contracts": 6403.62,
+     "markets": 776,
+     "pnl_per_contract_c": 3.99,
+     "ci95_c": [
+      1.756,
+      6.126
+     ],
+     "days_positive": "163/213",
+     "max_drawdown": 49.5
+    },
+    "POOLED-lat2x": {
+     "pnl": 46.57,
+     "contracts": 2244.75,
+     "markets": 271,
+     "pnl_per_contract_c": 2.075,
+     "ci95_c": [
+      -2.542,
+      6.311
+     ],
+     "days_positive": "48/72",
+     "max_drawdown": 43.66
+    }
+   },
+   "verdict": "promising",
+   "gate": null,
+   "crashed": false,
+   "lockbox_start": "2026-11-01T00:00:00+00:00",
+   "prev": "601d9f4949d827db763533d79ce1ca2612fea4e7578abf8789a2dae06630d9fe",
+   "hash": "9cf95c12d268a00dedad2d0213ef4c218f8d7707788144ee7c0d8f34e13d509c"
+  },
+  {
+   "stage": "lockbox",
+   "job": "sol-late-maker-1225-010506",
+   "started": "2026-12-25T01:05:09.142912+00:00",
+   "finished": "2026-12-25T01:25:26.704354+00:00",
+   "git": "0cbba97+dirty",
+   "code": "2fa47830295d78db",
+   "code_v": 2,
+   "series": [
+    "KXSOL15M"
+   ],
+   "derived_from": null,
+   "params": [],
+   "note": "",
+   "iteration": 3,
+   "windows": {
+    "lockbox-2026-11": [
+     "2026-11-01T00:00:00+00:00",
+     "2026-12-01T00:00:00+00:00"
+    ],
+    "lockbox-2026-12": [
+     "2026-12-01T00:00:00+00:00",
+     "2026-12-25T00:00:00+00:00"
+    ],
+    "lockbox-recorded": [
+     "2026-11-01T00:00:00+00:00",
+     "2026-11-13T04:00:00+00:00"
+    ]
+   },
+   "cards": {
+    "lockbox-2026-11": {
+     "pnl": 15.64,
+     "contracts": 533.02,
+     "markets": 70,
+     "fees": 0.0,
+     "pnl_per_contract_c": 2.934,
+     "t_stat": 0.61,
+     "max_drawdown": 17.67,
+     "rejects": 0,
+     "ci95_c": [
+      -7.266,
+      11.373
+     ],
+     "days_positive": "16/23"
+    },
+    "lockbox-2026-12": {
+     "pnl": -12.73,
+     "contracts": 159.74,
+     "markets": 20,
+     "fees": 0.0,
+     "pnl_per_contract_c": -7.969,
+     "t_stat": -0.68,
+     "max_drawdown": 28.63,
+     "rejects": 0,
+     "ci95_c": [
+      -31.926,
+      12.048
+     ],
+     "days_positive": "9/13"
+    },
+    "lockbox-recorded": {
+     "pnl": 28.67,
+     "contracts": 247.79,
+     "markets": 32,
+     "fees": 0.0,
+     "pnl_per_contract_c": 11.57,
+     "t_stat": 2.48,
+     "max_drawdown": 9.46,
+     "rejects": 0,
+     "ci95_c": [
+      1.114,
+      17.01
+     ],
+     "days_positive": "10/11"
+    },
+    "POOLED": {
+     "pnl": 2.9,
+     "contracts": 692.76,
+     "markets": 90,
+     "pnl_per_contract_c": 0.419,
+     "ci95_c": [
+      -8.19,
+      8.628
+     ],
+     "days_positive": "25/36",
+     "max_drawdown": 28.63
+    }
+   },
+   "verdict": "pass",
+   "gate": null,
+   "crashed": false,
+   "lockbox_start": "2026-11-01T00:00:00+00:00",
+   "prev": "9cf95c12d268a00dedad2d0213ef4c218f8d7707788144ee7c0d8f34e13d509c",
+   "hash": "51bd1b5817fdca3346af4a116cc7249b2866e077ed6f8e302335cde57845d6f1"
+  }
+ ]
+}

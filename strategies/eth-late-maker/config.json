@@ -1,0 +1,25 @@
+{
+  "slug": "eth-late-maker",
+  "name": "ETH late passive maker",
+  "family": "late-passive-maker",
+  "derived_from": "sol-late-maker",
+  "series": [
+    "KXETH15M"
+  ],
+  "class": "EthLateMaker",
+  "status": "developing",
+  "source": "backfill",
+  "needs_spot": true,
+  "description": "Posts on the spot-implied favorite in wide spreads using a 300-second variance decay, with a posted favorite cost of at least 80¢.",
+  "hypothesis": "On ETH, agreement between current and smoothed spot can identify favored-side bids that lag fair value even when the book has already priced a clear favorite.",
+  "params": [
+    "min_spread=20",
+    "ttl=40"
+  ],
+  "sizing": "pct:0.5",
+  "budget": {
+    "full_tests": 3,
+    "lockbox_runs": 1
+  },
+  "created": "2026-12-24"
+}

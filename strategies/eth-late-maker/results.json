@@ -1,0 +1,94 @@
+{
+ "runs": [
+  {
+   "stage": "smoke",
+   "job": "eth-late-maker-1224-215958",
+   "started": "2026-12-24T22:00:02.056575+00:00",
+   "finished": "2026-12-24T22:00:04.568818+00:00",
+   "git": "0cbba97+dirty",
+   "code": "6d8ca08dc3e548d8",
+   "code_v": 2,
+   "series": [
+    "KXETH15M"
+   ],
+   "derived_from": "sol-late-maker",
+   "params": [],
+   "note": "",
+   "iteration": 1,
+   "windows": {
+    "smoke": [
+     "2026-10-31T18:00:00+00:00",
+     "2026-11-01T00:00:00+00:00"
+    ]
+   },
+   "cards": {
+    "smoke": {
+     "pnl": 10.22,
+     "contracts": 103.58,
+     "markets": 10,
+     "fees": 0.0,
+     "pnl_per_contract_c": 9.867,
+     "t_stat": 1.32,
+     "max_drawdown": 5.81,
+     "rejects": 0,
+     "ci95_c": [
+      -6.6,
+      17.612
+     ],
+     "days_positive": "2/2"
+    }
+   },
+   "verdict": "passed",
+   "gate": null,
+   "crashed": false,
+   "lockbox_start": "2026-11-01T00:00:00+00:00",
+   "prev": "",
+   "hash": "7e978bc18e5784978ec6811ff06d291f71d6596691909cc37d8eba3a97700c71"
+  },
+  {
+   "stage": "quick",
+   "job": "eth-late-maker-1224-220013",
+   "started": "2026-12-24T22:00:17.027254+00:00",
+   "finished": "2026-12-24T22:00:36.900026+00:00",
+   "git": "0cbba97+dirty",
+   "code": "6d8ca08dc3e548d8",
+   "code_v": 2,
+   "series": [
+    "KXETH15M"
+   ],
+   "derived_from": "sol-late-maker",
+   "params": [],
+   "note": "",
+   "iteration": 1,
+   "windows": {
+    "quick-backfill": [
+     "2026-10-29T00:00:00+00:00",
+     "2026-11-01T00:00:00+00:00"
+    ]
+   },
+   "cards": {
+    "quick-backfill": {
+     "pnl": 33.53,
+     "contracts": 725.76,
+     "markets": 86,
+     "fees": 0.0,
+     "pnl_per_contract_c": 4.62,
+     "t_stat": 1.24,
+     "max_drawdown": 27.3,
+     "rejects": 0,
+     "ci95_c": [
+      -2.751,
+      11.235
+     ],
+     "days_positive": "3/4"
+    }
+   },
+   "verdict": "passed",
+   "gate": null,
+   "crashed": false,
+   "lockbox_start": "2026-11-01T00:00:00+00:00",
+   "prev": "7e978bc18e5784978ec6811ff06d291f71d6596691909cc37d8eba3a97700c71",
+   "hash": "a8c3b5715f0cf7cd010ee3a6ec4eeb6d09ba0fec83bc3e15857405afb5df70ab"
+  }
+ ]
+}
