@@ -1,0 +1,16 @@
+{
+  "slug": "sol-late-maker",
+  "name": "SOL late passive maker",
+  "family": "late-passive-maker",
+  "series": ["KXSOL15M"],
+  "class": "SolLateMaker",
+  "status": "developing",
+  "source": "backfill",
+  "needs_spot": true,
+  "description": "Posts on the spot-implied favorite only in wide spreads, using agreement between current spot and a smoothed spot level. Cancels when margin or agreement disappears.",
+  "hypothesis": "A persistent move away from the opening reference lets passive SOL bids collect meaningful spread without crossing. Simulated maker fills on trade-implied books may overstate executable edge.",
+  "params": ["min_spread=20", "ttl=40"],
+  "sizing": "pct:0.5",
+  "budget": {"full_tests": 3, "lockbox_runs": 1},
+  "created": "2026-12-24"
+}
