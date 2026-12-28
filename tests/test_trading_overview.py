@@ -111,6 +111,26 @@ def test_overview_displays_roster_missing_evidence_and_read_only_label(snapshots
     assert any("no lockbox run" in item.value for item in app.markdown)
 
 
+@pytest.mark.parametrize(("weather_state", "expected"), [
+    ("active", "OK"),
+    ("failed", "Problems reported"),
+    ("inactive", "Problems reported"),
+])
+def test_service_health_requires_listed_units_to_be_active(tmp_path, monkeypatch, weather_state, expected):
+    write_json(tmp_path / "data/health.json", {"checked": NOW, "ok": True})
+    states = dict.fromkeys([*trading_data.RECORDERS.values(), "kalshi-dashboard.service",
+                            "kalshi-health.timer", "kalshi-s3.timer", "kalshi-nflpaper.timer"], "active")
+    states["kalshi-recorder-weather.service"] = weather_state
+    monkeypatch.setattr(trading, "units", lambda: states)
+    monkeypatch.setattr(trading.time, "time", lambda: NOW)
+    app = AppTest.from_string(
+        "from pathlib import Path\nfrom kalshi_lab.dashboard.trading import page\n"
+        f"page(Path({str(tmp_path)!r}), Path({str(tmp_path / 'data/raw')!r}))"
+    ).run()
+    assert not app.exception
+    assert app.expander[0].label == f"Service health · {expected}"
+
+
 def test_trading_overview_is_default_page():
     path = Path(trading.__file__).with_name("app.py")
     app = AppTest.from_file(path).run()

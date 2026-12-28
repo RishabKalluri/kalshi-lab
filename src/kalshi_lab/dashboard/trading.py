@@ -124,13 +124,18 @@ def page(root: Path, data: Path):
         health = read_object(data.parent / "health.json") or {}
         checked = number(health.get("checked"))
         current = checked is not None and now - checked <= 600
-        status = "Unavailable or stale" if not current else "OK" if health.get("ok") is True else "Problems reported"
+        names = {**RECORDERS, "Dashboard": "kalshi-dashboard.service", "Health check": "kalshi-health.timer",
+                 "S3 upload": "kalshi-s3.timer", "NFL paper": "kalshi-nflpaper.timer"}
+        names.update({unit: unit for unit in states or {} if unit.startswith("kalshi-live")})
+        services = [{"Service": label, "State": unit_status(states, unit)} for label, unit in names.items()]
+        if not current:
+            status = "Unavailable or stale"
+        elif health.get("ok") is True and all(service["State"] == "Active" for service in services):
+            status = "OK"
+        else:
+            status = "Problems reported"
         with st.expander(f"Service health · {status}"):
-            names = {**RECORDERS, "Dashboard": "kalshi-dashboard.service", "Health check": "kalshi-health.timer",
-                     "S3 upload": "kalshi-s3.timer", "NFL paper": "kalshi-nflpaper.timer"}
-            names.update({unit: unit for unit in states or {} if unit.startswith("kalshi-live")})
-            st.dataframe([{"Service": label, "State": unit_status(states, unit)} for label, unit in names.items()],
-                         hide_index=True, width="stretch")
+            st.dataframe(services, hide_index=True, width="stretch")
             for problem in health.get("problems") or []:
                 st.warning(problem)
 
