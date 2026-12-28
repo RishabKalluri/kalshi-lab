@@ -481,6 +481,11 @@ def new_backtest_page():
     run_panel()
 
 
+def trading_page():
+    from kalshi_lab.dashboard.trading import page
+    page(ROOT, DATA)
+
+
 def health_banner():
     """Red banner when the server's health check (kalshi-lab health, every 2 min) reports a problem."""
     p = DATA.parent / "health.json"
@@ -500,7 +505,8 @@ def health_banner():
 
 
 health_banner()
-nav = st.navigation({"Strategies": [st.Page(strategies_page("Crypto & FX"), title="Crypto & FX", url_path="crypto", default=True),
+nav = st.navigation({"Trading": [st.Page(trading_page, title="Trading overview", default=True)],
+                     "Strategies": [st.Page(strategies_page("Crypto & FX"), title="Crypto & FX", url_path="crypto"),
                                     st.Page(strategies_page("Sports"), title="Sports", url_path="sports"),
                                     st.Page(strategies_page("Weather"), title="Weather", url_path="weather"),
                                     st.Page(strategies_page("Other"), title="Other", url_path="other")],
