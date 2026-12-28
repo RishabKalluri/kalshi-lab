@@ -190,7 +190,10 @@ class Engine:
             ctx.recorded.pop(m.ticker, None)
 
     def _maybe_on_book(self, ticker: str, book: Book):
-        if self.ctx.risk.max_drawdown is not None:
+        if self.ctx.risk.max_drawdown is not None and all(
+            (held_book := self.ctx.books.get(held)) is not None and held_book.mid is not None
+            for held, qty in self.portfolio.pos.items() if qty != 0
+        ):
             self._check_loss()
         bb, ba = book.best_bid, book.best_ask
         top = (bb, ba, book.bid_qty(bb) if bb else 0, book.ask_qty(ba) if ba else 0)

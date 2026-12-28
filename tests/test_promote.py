@@ -186,6 +186,25 @@ def test_drawdown_halts_at_threshold_on_book_event_and_cancels_orders():
     assert strat.resting.status == "cancelled"
 
 
+def test_drawdown_ignores_book_update_when_a_held_position_loses_its_mid():
+    class BuyOnce(Strategy):
+        def on_book(self, ctx, ticker, book):
+            if ticker == "M" and not ctx.orders:
+                ctx.buy(ticker, 500, 10, tif=TIF.IOC)
+
+    events = [
+        MarketInfo(1, "M", "X", 0, 1000, None),
+        BookSnapshot(2, "M", {480: 20}, {500: 20}),
+        BookSnapshot(3, "M", {710: 20}, {270: 20}),
+        BookSnapshot(4, "M", {710: 20}, {}),
+        BookSnapshot(5, "OTHER", {710: 20}, {270: 20}),
+    ]
+    eng = Engine(BuyOnce(), events, SimExchange(latency_ms=0), RiskLimits(max_drawdown=2), cash=25).run()
+    assert eng.ctx.position("M") == 10
+    assert eng.ctx.books["M"].mid is None
+    assert not eng.ctx.halted
+
+
 def test_canary_live_requires_opt_in_and_caps_even_explicit_large_settings(monkeypatch):
     class DryRunOnly:
         def __init__(self, *, dry_run):
