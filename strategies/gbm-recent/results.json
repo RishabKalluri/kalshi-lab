@@ -273,6 +273,103 @@
    "lockbox_start": "2026-09-01T00:00:00+00:00",
    "prev": "bf77ac482c831f33a7fe6959d273a1d1b1cbc8c3e25df2e016e5ca172b8c698f",
    "hash": "c505be4cbd131a661ad0ebda8dbb6b9d24a642d8662b3854453997d24526c920"
+  },
+  {
+   "stage": "lockbox",
+   "job": "gbm-recent-1224-193111",
+   "started": "2026-12-24T19:31:18.989646+00:00",
+   "finished": "2026-12-24T21:14:37.266070+00:00",
+   "git": "0cbba97+dirty",
+   "code": "e7ad21ff21b82760",
+   "code_v": 2,
+   "series": [
+    "KXSOL15M",
+    "KXXRP15M",
+    "KXDOGE15M"
+   ],
+   "derived_from": "gbm-edge",
+   "params": [],
+   "note": "",
+   "iteration": 2,
+   "windows": {
+    "lockbox-2026-11": [
+     "2026-11-01T00:00:00+00:00",
+     "2026-12-01T00:00:00+00:00"
+    ],
+    "lockbox-2026-12": [
+     "2026-12-01T00:00:00+00:00",
+     "2026-12-25T00:00:00+00:00"
+    ],
+    "lockbox-recorded": [
+     "2026-11-01T00:00:00+00:00",
+     "2026-11-13T04:00:00+00:00"
+    ]
+   },
+   "cards": {
+    "lockbox-2026-11": {
+     "pnl": 11.5,
+     "contracts": 325.0,
+     "markets": 25,
+     "fees": 2.75,
+     "pnl_per_contract_c": 3.538,
+     "t_stat": 0.67,
+     "max_drawdown": 14.41,
+     "rejects": 0,
+     "ci95_c": [
+      -6.963,
+      13.746
+     ],
+     "days_positive": "6/13"
+    },
+    "lockbox-2026-12": {
+     "pnl": -6.06,
+     "contracts": 72.0,
+     "markets": 6,
+     "fees": 0.59,
+     "pnl_per_contract_c": -8.417,
+     "t_stat": -0.54,
+     "max_drawdown": 9.77,
+     "rejects": 1,
+     "ci95_c": [
+      -40.798,
+      12.997
+     ],
+     "days_positive": "3/6"
+    },
+    "lockbox-recorded": {
+     "pnl": -9.46,
+     "contracts": 161.0,
+     "markets": 7,
+     "fees": 1.43,
+     "pnl_per_contract_c": -5.876,
+     "t_stat": -0.6,
+     "max_drawdown": 16.25,
+     "rejects": 1,
+     "ci95_c": [
+      -23.421,
+      19.083
+     ],
+     "days_positive": "4/6"
+    },
+    "POOLED": {
+     "pnl": 5.44,
+     "contracts": 397.0,
+     "markets": 31,
+     "pnl_per_contract_c": 1.371,
+     "ci95_c": [
+      -8.795,
+      10.531
+     ],
+     "days_positive": "9/19",
+     "max_drawdown": 15.13
+    }
+   },
+   "verdict": "pass",
+   "gate": null,
+   "crashed": false,
+   "lockbox_start": "2026-11-01T00:00:00+00:00",
+   "prev": "c505be4cbd131a661ad0ebda8dbb6b9d24a642d8662b3854453997d24526c920",
+   "hash": "3ffb11642a5a5a6c099d068ecfe9f0408bdb236a269f8df1ec246a98f17fa539"
   }
  ]
 }
