@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from .sizing import DEFAULT_SIZING
-from .strategy_dir import ROOT, load_results
+from .strategy_dir import CODE_V, ROOT, code_hash, load_results
 
 
 @dataclass(frozen=True)
@@ -64,8 +64,12 @@ def evaluate_research_to_paper(slug: str, root: Path = ROOT) -> GateResult:
                    replay_pnl_per_contract_c=None)
     reasons = []
     try:
-        runs = load_results(_folder(root, slug))["runs"]
+        folder = _folder(root, slug)
+        runs = load_results(folder)["runs"]
         lockbox = _latest(runs, "lockbox")
+        tested_code = lockbox.get("code")
+        if tested_code is not None and tested_code != code_hash(folder, legacy=lockbox.get("code_v") != CODE_V):
+            reasons.append("lockbox run is stale (code changed)")
         cards = lockbox.get("cards") or {}
         pooled = cards.get("POOLED")
         if "POOLED" not in cards:
@@ -85,7 +89,8 @@ def evaluate_research_to_paper(slug: str, root: Path = ROOT) -> GateResult:
             replay = cards["lockbox-recorded"]
             metrics["replay_card"] = "lockbox-recorded"
         else:
-            full = _latest(runs, "full")
+            full = next((r for r in reversed(runs) if r.get("stage") == "full"
+                         and (tested_code is None or r.get("code") in (None, tested_code))), {})
             replay = None if full.get("crashed") else (full.get("cards") or {}).get("recorded")
             if replay is not None:
                 metrics["replay_card"] = "full/recorded"

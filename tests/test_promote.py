@@ -16,6 +16,7 @@ from kalshi_lab.promote import (
 )
 from kalshi_lab.sim.exchange import SimExchange
 from kalshi_lab.strategy import Strategy
+from kalshi_lab.strategy_dir import CODE_V, code_hash
 
 SLUG = "candidate"
 SPEC = f"strategies/{SLUG}/strategy.py"
@@ -75,6 +76,38 @@ def test_uses_latest_records_and_does_not_substitute_for_negative_lockbox_replay
     older = {**last, "cards": {**last["cards"], "lockbox-recorded": {"pnl": 5, "contracts": 100}}}
     write_json(path, {"runs": [{"stage": "full", "cards": {"recorded": {"pnl": 9, "contracts": 100}}}, older, last]})
     assert not evaluate_research_to_paper(SLUG, tmp_path).passed
+
+
+def test_lockbox_is_stale_after_strategy_code_changes(tmp_path):
+    research(tmp_path)
+    folder = tmp_path / "strategies" / SLUG
+    spec = folder / "strategy.py"
+    spec.write_text("SIZE = 1\n")
+    path = folder / "results.json"
+    runs = json.loads(path.read_text())["runs"]
+    runs[-1].update(code=code_hash(folder), code_v=CODE_V)
+    write_json(path, {"runs": runs})
+    assert evaluate_research_to_paper(SLUG, tmp_path).passed
+    spec.write_text("SIZE = 2\n")
+    gate = evaluate_research_to_paper(SLUG, tmp_path)
+    assert not gate.passed
+    assert "lockbox run is stale (code changed)" in gate.reasons
+
+
+def test_full_replay_fallback_only_uses_code_compatible_runs(tmp_path):
+    research(tmp_path, fallback=True)
+    folder = tmp_path / "strategies" / SLUG
+    path = folder / "results.json"
+    full, lockbox = json.loads(path.read_text())["runs"]
+    code = code_hash(folder)
+    lockbox.update(code=code, code_v=CODE_V)
+    full.update(code=code, code_v=CODE_V)
+    different = {**full, "code": "different", "cards": {"recorded": {"pnl": 6, "contracts": 100}}}
+    write_json(path, {"runs": [different, lockbox]})
+    assert not evaluate_research_to_paper(SLUG, tmp_path).passed
+    write_json(path, {"runs": [full, different, lockbox]})
+    gate = evaluate_research_to_paper(SLUG, tmp_path)
+    assert gate.passed and gate.metrics["replay_pnl_per_contract_c"] == 5
 
 
 def test_paper_gate_passes_at_parity_boundary_and_aggregates_net_pnl(tmp_path):
