@@ -123,6 +123,30 @@ def test_paper_gate_passes_at_parity_boundary_and_aggregates_net_pnl(tmp_path):
     assert gate.metrics["parity_diff_c"] == 3
 
 
+@pytest.mark.parametrize("deployed", [False, True])
+def test_paper_gate_ignores_fills_from_old_params_or_series(tmp_path, deployed):
+    research(tmp_path)
+    params, series = {"a": 1}, ["KXTEST"]
+    if deployed:
+        params, series = {"a": 2}, ["KXDEPLOYED"]
+        write_json(tmp_path / "deploy" / "paper" / f"{SLUG}.json",
+                   dict(strategy=SPEC, series=series, params=["a=2"]))
+    results = tmp_path / "results"
+    for start, fills, settings in [
+        ("010101", 49, dict(series=series, params=params)),
+        ("020202", 80, dict(series=series, params={"a": 0})),
+        ("030303", 80, dict(series=["KXOLD"], params=params)),
+    ]:
+        paper(results, fills=fills, start=start)
+        path = results / f"paper-{SLUG}-20261101-{start}" / "summary.json"
+        write_json(path, {**json.loads(path.read_text()), **settings})
+
+    gate = evaluate_paper_to_live(SLUG, tmp_path)
+    assert not gate.passed
+    assert gate.metrics["paper_fills"] == 49
+    assert gate.metrics["paper_runs"] == 1
+
+
 @pytest.mark.parametrize("fills,pnl,reason", [
     (49, 5, "at least 50 live-paper fills"),
     (50, -1, "live-paper net PnL must be positive"),

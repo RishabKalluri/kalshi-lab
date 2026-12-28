@@ -8,6 +8,7 @@ import shlex
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from .backtest import parse_params
 from .sizing import DEFAULT_SIZING
 from .strategy_dir import CODE_V, ROOT, code_hash, load_results
 
@@ -114,10 +115,11 @@ def _read_object(path: Path) -> dict:
     return value
 
 
-def load_paper_metrics(slug: str, results_dir: Path | None = None) -> PaperMetrics:
-    _folder(ROOT, slug)
-    results_dir = ROOT / "results" if results_dir is None else Path(results_dir)
+def load_paper_metrics(slug: str, results_dir: Path | None = None, *, root: Path = ROOT) -> PaperMetrics:
+    _folder(root, slug)
+    results_dir = root / "results" if results_dir is None else Path(results_dir)
     totals = asdict(PaperMetrics())
+    current = None
     for path in sorted(results_dir.glob(f"paper-{slug}-*/summary.json")):
         name = re.fullmatch(r"paper-(.+)-\d{8}-\d{6}", path.parent.name)
         if name and name[1] != slug:
@@ -130,6 +132,12 @@ def load_paper_metrics(slug: str, results_dir: Path | None = None) -> PaperMetri
             strategy = Path(spec.split(":")[0])
             name = strategy.parent.name if strategy.name == "strategy.py" else strategy.stem
             if name != slug:
+                continue
+        if "series" in summary or "params" in summary:
+            if current is None:
+                config = _effective_paper_config(slug, root)
+                current = dict(series=config["series"], params=parse_params(config.get("params")))
+            if any(key in summary and summary[key] != value for key, value in current.items()):
                 continue
         for key in ("fills", "contracts", "pnl", "fees", "max_drawdown"):
             value = summary.get(key)
@@ -150,8 +158,8 @@ def _paper_gate(slug: str, root: Path, results_dir: Path | None, cfg: PromotionC
     metrics = dict(paper_fills=0, paper_contracts=0, paper_pnl=None, paper_fees=None, paper_max_drawdown=None,
                    paper_pnl_per_contract_c=None, replay_pnl_per_contract_c=replay_c, parity_diff_c=None, paper_runs=0)
     try:
-        paper = load_paper_metrics(slug, root / "results" if results_dir is None else results_dir)
-    except (OSError, ValueError, TypeError, AttributeError) as exc:
+        paper = load_paper_metrics(slug, results_dir, root=root)
+    except (OSError, ValueError, TypeError, AttributeError, KeyError) as exc:
         reasons.append(f"cannot read paper evidence: {exc}")
         return GateResult(False, reasons, metrics)
     paper_c = paper.pnl_per_contract_c
@@ -184,11 +192,15 @@ def _paper_config(slug: str, root: Path) -> dict:
                 params=config.get("paper_params", config.get("params", [])), sizing=config.get("sizing") or DEFAULT_SIZING)
 
 
+def _effective_paper_config(slug: str, root: Path) -> dict:
+    path = root / "deploy" / "paper" / f"{_folder(root, slug).name}.json"
+    return _read_object(path) if path.exists() else _paper_config(slug, root)
+
+
 def canary_config(slug: str, root: Path = ROOT, cfg: PromotionConfig | None = None) -> dict:
     cfg = cfg or PromotionConfig()
     defaults = PromotionConfig()
-    path = root / "deploy" / "paper" / f"{_folder(root, slug).name}.json"
-    paper = _read_object(path) if path.exists() else _paper_config(slug, root)
+    paper = _effective_paper_config(slug, root)
     bankroll = min(cfg.canary_bankroll, defaults.canary_bankroll)
     return dict(strategy=paper["strategy"], series=paper["series"], params=paper.get("params", []),
                 sizing=defaults.canary_sizing, bankroll=bankroll,
