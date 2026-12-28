@@ -93,6 +93,14 @@ def test_spot_only_blends_the_series_own_feeds():
     assert ctx.spot(series="BTC") == 100.0
 
 
+def test_coinbase_ticker_with_blank_price_is_skipped():
+    from kalshi_lab.data.normalize import parse
+    msg = {"type": "ticker", "price": "", "best_bid": "1678.78", "best_ask": "1678.96"}
+    assert list(parse("spot/coinbase_ethusd", S, msg)) == []
+    tick = next(parse("spot/coinbase_ethusd", S, {**msg, "price": "1678.9"}))
+    assert tick.price == 1678.9
+
+
 def _ctx(equity=1000.0, books=None):
     from kalshi_lab.core.portfolio import Portfolio
     from kalshi_lab.core.risk import RiskLimits
