@@ -33,6 +33,7 @@ class Engine:
         # and the last trade's size badly understates real depth (it made backtests ~2.7x smaller than live).
         self.synthetic_depth = synthetic_depth or {}
         self.portfolio = Portfolio(cash)
+        self._peak_equity = cash
         self.ctx = Context(exchange, risk or RiskLimits(), self.portfolio, spot_stale_s, spot_map, sizer)
         self.fills: list[Fill] = []
         self.settlements: list[tuple[int, str, float]] = []
@@ -99,15 +100,27 @@ class Engine:
     def _on_fill(self, f: Fill):
         self.portfolio.apply(f)
         self.fills.append(f)
+        if self.ctx.risk.max_drawdown is not None:
+            self._check_loss()
         self.strategy.on_fill(self.ctx, f)
-        self._check_loss()
+        if self.ctx.risk.max_drawdown is None:
+            self._check_loss()
 
     def _check_loss(self):
-        lim = self.ctx.risk.max_loss
-        if lim is not None and not self.ctx.halted and self.equity() < self.portfolio.start_cash - lim:
-            log.warning("max_loss hit: halting and cancelling everything")
-            self.ctx.halted = True
-            self.ctx.cancel_all()
+        risk = self.ctx.risk
+        if self.ctx.halted or (risk.max_loss is None and risk.max_drawdown is None):
+            return
+        equity = self.equity()
+        self._peak_equity = max(self._peak_equity, equity)
+        if risk.max_loss is not None and equity < self.portfolio.start_cash - risk.max_loss:
+            limit = "max_loss"
+        elif risk.max_drawdown is not None and self._peak_equity - equity >= risk.max_drawdown:
+            limit = "max_drawdown"
+        else:
+            return
+        log.warning("%s hit: halting and cancelling everything", limit)
+        self.ctx.halted = True
+        self.ctx.cancel_all()
 
     def equity(self) -> float:
         marks = {t: b.mid for t, b in self.ctx.books.items() if b.mid is not None}
@@ -169,12 +182,16 @@ class Engine:
             self.exchange.on_close(m.ticker)
             pnl = self.portfolio.settle(m.ticker, m.result)
             self.settlements.append((m.ts, m.ticker, pnl))
+            if ctx.risk.max_drawdown is not None:
+                self._check_loss()
             self.strategy.on_settle(ctx, info, pnl)
             ctx.books.pop(m.ticker, None)
             self._tops.pop(m.ticker, None)
             ctx.recorded.pop(m.ticker, None)
 
     def _maybe_on_book(self, ticker: str, book: Book):
+        if self.ctx.risk.max_drawdown is not None:
+            self._check_loss()
         bb, ba = book.best_bid, book.best_ask
         top = (bb, ba, book.bid_qty(bb) if bb else 0, book.ask_qty(ba) if ba else 0)
         if self._tops.get(ticker) != top:

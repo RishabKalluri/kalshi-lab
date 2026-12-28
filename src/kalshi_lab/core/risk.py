@@ -12,6 +12,8 @@ class RiskLimits:
     max_loss: float | None = None  # stop trading (cancel + reject) once realized+marked loss exceeds this ($)
     min_price: int = 1
     max_price: int = 999
+    max_drawdown: float | None = None  # dollars below peak marked equity
+    max_total_contracts: float | None = None  # gross working and held contracts across markets
 
     def check(self, o: Order, position: float, open_orders: list[Order]) -> str | None:
         if o.qty <= 0 or o.qty > self.max_order_qty:

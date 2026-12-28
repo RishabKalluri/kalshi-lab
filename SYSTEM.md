@@ -261,6 +261,29 @@ rerun to resume and report new passes. The loop never sets a promotion status or
 - Priority: recorder and paper traders run at high CPU priority, tests and downloads at low priority.
 - Ubuntu's automatic security updates stay on but no longer restart our services.
 
+### Promotion gates (does not start traders)
+
+`uv run kalshi-lab promote status` scores configured paper traders and lockbox-tested strategies.
+`promote check <slug>` shows the evidence behind both gates. Use `--results-dir PATH` if the
+timestamped paper run directories are not in the local `results/`.
+
+1. **Research → paper:** A strong lockbox pass with a positive lower bound on the 95% market-bootstrap
+   CI, plus positive net PnL on recorded-book replay. Prefer the lockbox replay; use the latest full
+   run's recorded replay only if there's no lockbox replay card. `promote to-paper <slug> --dry-run`
+   previews the config; dropping `--dry-run` stages it locally. Use `paper-start` separately to run it.
+2. **Paper → live canary:** At least 50 live-paper fills, positive settled PnL after fees, and paper net
+   PnL per contract within 3¢ of recorded replay. `promote to-live <slug>` only writes a disabled
+   review config and prints a dry-run command. Run the independent `kalshi-lab audit <slug>`, verify
+   results against the official ledger, review the evidence, and obtain explicit approval before live
+   orders. `live --canary` still requires `--dry-run` or the existing `--confirm` opt-in.
+
+Canary mode starts with at most $25 of strategy bankroll, caps each order and per-market net
+position at one contract, and caps gross working and held contracts across markets by that bankroll
+(at most $1 notional per contract). A $10 decline from peak marked equity halts new orders and
+requests cancellation of working orders; the $10 stop-loss from starting equity also applies.
+These are per-process limits, not limits on the exchange account. A halt does not liquidate positions
+or guarantee that already submitted orders cannot fill.
+
 ---
 
 ## 6. The dashboard

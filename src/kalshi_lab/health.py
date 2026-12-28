@@ -91,8 +91,8 @@ def check() -> list[str]:
             problems.append(f"LIVE trader {name} is not running (real money: check ~/kalshi-data/logs/{lg.name})")
         elif age > 300:
             problems.append(f"LIVE trader {name} has not logged for {age / 60:.0f} min")
-        if "max_loss hit" in tail or "KILL file present" in tail:
-            problems.append(f"LIVE trader {name} halted (stop-loss or KILL file): no new orders")
+        if any(msg in tail for msg in ("max_loss hit", "max_drawdown hit", "KILL file present")):
+            problems.append(f"LIVE trader {name} halted (risk limit or KILL file): no new orders")
     # hourly S3 upload (storage.py): the only copy of old recordings once the server trims them
     s3log = RAW.parent / "logs" / "kalshi-s3.log"
     if s3log.exists():

@@ -140,6 +140,12 @@ class Context:
         o = Order(self._next_id, ticker, side, price, round(float(qty), 2), TIF(tif), self.now, tag)
         self._next_id += 1
         reason = "risk halt" if self.halted else self.risk.check(o, self.position(ticker), self.open_orders(ticker))
+        cap = self.risk.max_total_contracts
+        if reason is None and cap is not None:
+            held = sum(abs(qty) for qty in self.portfolio.pos.values())
+            working = sum(order.remaining for order in self.open_orders())
+            if held + working + o.qty > cap:
+                reason = f"would exceed max_total_contracts {cap}"
         if reason:
             o.status = "rejected"
             self.rejects.append((self.now, o, reason))
