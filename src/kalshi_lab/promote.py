@@ -10,7 +10,9 @@ from pathlib import Path
 
 from .backtest import parse_params
 from .sizing import DEFAULT_SIZING
-from .strategy_dir import CODE_V, ROOT, code_hash, load_results
+from .strategy_dir import CODE_V, ROOT, code_hash, load_results, read_verified_ledger
+
+UNVERIFIED_RESULTS = "results.json (unverified: no local ledger)"
 
 
 @dataclass(frozen=True)
@@ -60,13 +62,28 @@ def _number(value) -> bool:
     return type(value) in (int, float) and math.isfinite(value)
 
 
-def evaluate_research_to_paper(slug: str, root: Path = ROOT) -> GateResult:
+def _ledger_path(root: Path, slug: str) -> Path:
+    return root / "results" / "_ledger" / f"{slug}.jsonl"
+
+
+def evaluate_research_to_paper(slug: str, root: Path = ROOT, *, require_ledger: bool = False) -> GateResult:
     metrics = dict(lockbox_verdict=None, lockbox_ci95_c=None, replay_card=None, replay_pnl=None,
-                   replay_pnl_per_contract_c=None)
+                   replay_pnl_per_contract_c=None, research_source=None)
     reasons = []
     try:
         folder = _folder(root, slug)
-        runs = load_results(folder)["runs"]
+        shown = load_results(folder)["runs"]
+        try:
+            runs = read_verified_ledger(_ledger_path(root, slug))
+        except FileNotFoundError:
+            runs = shown
+            metrics["research_source"] = UNVERIFIED_RESULTS
+            if require_ledger:
+                reasons.append("no local ledger; promotion requires verified research evidence")
+        else:
+            metrics["research_source"] = "verified ledger"
+            if [r for r in shown if not r.get("pre_lockbox_rules")] != runs:
+                reasons.append("results.json does not match the official ledger")
         lockbox = _latest(runs, "lockbox")
         tested_code = lockbox.get("code")
         if tested_code is not None and tested_code != code_hash(folder, legacy=lockbox.get("code_v") != CODE_V):
@@ -223,6 +240,12 @@ def _status_slugs(root: Path, include_all: bool) -> list[str]:
         try:
             if _latest(load_results(folder)["runs"], "lockbox"):
                 slugs.add(folder.name)
+            else:
+                try:
+                    if _latest(read_verified_ledger(_ledger_path(root, folder.name)), "lockbox"):
+                        slugs.add(folder.name)
+                except FileNotFoundError:
+                    pass
         except (OSError, ValueError, TypeError, KeyError, AttributeError):
             slugs.add(folder.name)  # show the read error instead of hiding the strategy
     return sorted(slugs)
@@ -251,6 +274,8 @@ def _print_status(rows: list[dict]):
         r, p = research["metrics"], live["metrics"]
         ci = r["lockbox_ci95_c"]
         notes = research["reasons"] + [reason for reason in live["reasons"] if reason != "research-to-paper gate did not pass"]
+        if r["research_source"] == UNVERIFIED_RESULTS:
+            notes.append(UNVERIFIED_RESULTS)
         print_row([row["slug"], row["stage"], r["lockbox_verdict"] or "-",
                    f"[{cents(ci[0])}, {cents(ci[1])}]" if ci else "-", cents(r["replay_pnl_per_contract_c"]),
                    p["paper_fills"], cents(p["paper_pnl_per_contract_c"]),
@@ -306,7 +331,7 @@ def main(argv=None, *, root: Path = ROOT):
 
         _folder(root, a.slug)
         if a.command == "to-paper":
-            gate = evaluate_research_to_paper(a.slug, root)
+            gate = evaluate_research_to_paper(a.slug, root, require_ledger=True)
             if not gate.passed:
                 parser.exit(1, "Paper promotion blocked: " + "; ".join(gate.reasons) + "\n")
             config = _paper_config(a.slug, root)
@@ -317,7 +342,7 @@ def main(argv=None, *, root: Path = ROOT):
             print(f"No trader started. Review the configuration before running paper-start {a.slug}.")
             return
 
-        research = evaluate_research_to_paper(a.slug, root)
+        research = evaluate_research_to_paper(a.slug, root, require_ledger=True)
         gate = _paper_gate(a.slug, root, a.results_dir, PromotionConfig(), research)
         if not gate.passed:
             parser.exit(1, "Live canary blocked: " + "; ".join(research.reasons + gate.reasons) + "\n")

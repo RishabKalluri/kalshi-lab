@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from kalshi_lab import strategy_dir
 from kalshi_lab.core.risk import RiskLimits
 from kalshi_lab.core.types import TIF, BookSnapshot, MarketInfo, Timer
 from kalshi_lab.engine import Engine
@@ -45,6 +46,14 @@ def research(root, *, ci=(1, 8), verdict="strong pass", replay=5, standalone=Fal
 def paper(root, *, fills=50, contracts=100, pnl=4, fees=10, max_drawdown=3, slug=SLUG, start="010101"):
     write_json(root / f"paper-{slug}-20261101-{start}" / "summary.json",
                dict(mode="paper", fills=fills, contracts=contracts, pnl=pnl, fees=fees, max_drawdown=max_drawdown))
+
+
+def write_official_research(root, monkeypatch):
+    path = root / "strategies" / SLUG / "results.json"
+    monkeypatch.setattr(strategy_dir, "LEDGER", root / "results" / "_ledger")
+    runs = [strategy_dir.ledger_append(SLUG, r) for r in json.loads(path.read_text())["runs"]]
+    write_json(path, {"runs": runs})
+    return path, runs
 
 
 @pytest.mark.parametrize("standalone,fallback", [(False, False), (True, True)])
@@ -174,12 +183,13 @@ def test_missing_and_malformed_evidence_fail_closed(tmp_path):
     assert "cannot read paper evidence" in gate.reasons[0]
 
 
-def test_to_paper_stages_config_but_dry_run_does_not_write(tmp_path, capsys):
+def test_to_paper_stages_config_but_dry_run_does_not_write(tmp_path, capsys, monkeypatch):
     path = tmp_path / "deploy" / "paper" / f"{SLUG}.json"
     with pytest.raises(SystemExit, match="1"):
         main(["to-paper", SLUG], root=tmp_path)
     assert not path.exists()
     research(tmp_path)
+    write_official_research(tmp_path, monkeypatch)
     main(["to-paper", SLUG, "--dry-run"], root=tmp_path)
     assert json.loads(capsys.readouterr().out)["params"] == ["a=1"]
     assert not path.exists()
@@ -188,8 +198,9 @@ def test_to_paper_stages_config_but_dry_run_does_not_write(tmp_path, capsys):
     assert "No trader started" in capsys.readouterr().out
 
 
-def test_to_live_writes_only_disabled_canary_and_never_overwrites_review(tmp_path, capsys):
+def test_to_live_writes_only_disabled_canary_and_never_overwrites_review(tmp_path, capsys, monkeypatch):
     research(tmp_path)
+    write_official_research(tmp_path, monkeypatch)
     path = tmp_path / "review" / "canary.json"
     argv = ["to-live", SLUG, "--out", str(path)]
     with pytest.raises(SystemExit, match="1"):
@@ -209,6 +220,43 @@ def test_to_live_writes_only_disabled_canary_and_never_overwrites_review(tmp_pat
     with pytest.raises(SystemExit, match="1"):
         main(argv, root=tmp_path)
     assert json.loads(path.read_text()) == {"enabled": True}
+
+
+@pytest.mark.parametrize("extra_run", [False, True])
+def test_research_rejects_unverified_replay_changes_or_extra_results(tmp_path, monkeypatch, extra_run):
+    research(tmp_path)
+    path, runs = write_official_research(tmp_path, monkeypatch)
+    assert evaluate_research_to_paper(SLUG, tmp_path).passed
+    unverified = {**runs[0], "cards": {**runs[0]["cards"], "lockbox-recorded": {"pnl": 10, "contracts": 100}}}
+    write_json(path, {"runs": [*runs, unverified] if extra_run else [unverified]})
+    gate = evaluate_research_to_paper(SLUG, tmp_path)
+    assert not gate.passed
+    assert "results.json does not match the official ledger" in gate.reasons
+    assert gate.metrics["replay_pnl"] == 5
+
+
+def test_research_rejects_broken_ledger_chain(tmp_path, monkeypatch):
+    research(tmp_path)
+    _, runs = write_official_research(tmp_path, monkeypatch)
+    path = strategy_dir.LEDGER / f"{SLUG}.jsonl"
+    path.write_text(json.dumps({**runs[0], "verdict": "pass"}) + "\n")
+    gate = evaluate_research_to_paper(SLUG, tmp_path)
+    assert not gate.passed
+    assert "invalid ledger hash chain" in gate.reasons[0]
+
+
+def test_missing_ledger_permits_unverified_status_but_not_promotion(tmp_path, capsys):
+    research(tmp_path)
+    paper(tmp_path / "results")
+    main(["check", SLUG, "--json"], root=tmp_path)
+    result = json.loads(capsys.readouterr().out)
+    assert result["research_to_paper"]["passed"]
+    assert "no local ledger" in result["research_to_paper"]["metrics"]["research_source"]
+    for command in ("to-paper", "to-live"):
+        with pytest.raises(SystemExit, match="1"):
+            main([command, SLUG], root=tmp_path)
+        assert "promotion requires verified research evidence" in capsys.readouterr().err
+    assert not (tmp_path / "deploy").exists()
 
 
 def test_status_reads_real_repo_configs(capsys):

@@ -266,6 +266,8 @@ rerun to resume and report new passes. The loop never sets a promotion status or
 `uv run kalshi-lab promote status` scores configured paper traders and lockbox-tested strategies.
 `promote check <slug>` shows the evidence behind both gates. Use `--results-dir PATH` if the
 timestamped paper run directories are not in the local `results/`.
+Staging a promotion requires the local official ledger and a matching `results.json`. Without
+the ledger, `status` and `check` label their scores as unverified and cannot authorize promotion.
 
 1. **Research → paper:** A strong lockbox pass with a positive lower bound on the 95% market-bootstrap
    CI, plus positive net PnL on recorded-book replay. Prefer the lockbox replay; use the latest full
