@@ -291,6 +291,11 @@ or guarantee that already submitted orders cannot fill.
 ## 6. The dashboard
 
 Open **http://localhost:8501** (a tunnel to the server; `deploy/dashboard.sh` restarts it if needed).
+Without the helper, run `ssh -N -L 8501:127.0.0.1:8501 kalshi` before opening the link.
+
+**Trading overview** is the default: live-mode and paper snapshots, booked and marked results, open
+positions, fills, service health, and promotion evidence. The four live-data recorders are not live traders.
+Promotion readiness is not authorization to trade. The category pages still show the research pipeline:
 
 ```
 ┌ Strategies ───────────────────────────────────────────────────────────────┐
@@ -312,6 +317,13 @@ Open **http://localhost:8501** (a tunnel to the server; `deploy/dashboard.sh` re
 Stage marks: ✓ done · ◐ partly done · ◉ current · ○ not yet. Stage text, descriptions and recorded
 numbers come from each strategy folder (config.json, results.json, NOTES.md); live status (tests, paper,
 downloads) is read automatically.
+
+For dashboard-only changes, run `bash deploy/dashboard-push.sh kalshi` from the committed release.
+It uses a separate code tree, the existing Python environment without syncing it, and the trading
+server's existing strategy, paper configuration and results directories. Only the loopback dashboard
+unit is restarted. To return to the original service, remove
+`/etc/systemd/system/kalshi-dashboard.service.d/dashboard-only.conf`, reload systemd and restart
+`kalshi-dashboard.service`.
 
 ---
 

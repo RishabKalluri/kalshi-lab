@@ -190,6 +190,7 @@ WantedBy=timers.target
 UNIT
 # Dashboard listens on localhost only; reach it with: ssh -L 8501:localhost:8501 <server>
 unit kalshi-dashboard "kalshi-lab dashboard" "$UV run streamlit run src/kalshi_lab/dashboard/app.py --server.port 8501 --server.address 127.0.0.1 --server.headless true --browser.gatherUsageStats false"
+sudo rm -f /etc/systemd/system/kalshi-dashboard.service.d/dashboard-only.conf
 sudo systemctl daemon-reload
 SERVICES="kalshi-recorder kalshi-dashboard"
 sudo systemctl daemon-reload
