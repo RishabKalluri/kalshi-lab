@@ -107,6 +107,8 @@ def test_overview_displays_roster_missing_evidence_and_read_only_label(snapshots
     app.selectbox[0].select(f"Paper · {SLUG}").run()
     assert not app.exception
     assert app.dataframe[2].value.to_dict("records") == [{"Market": "MARKET", "Net YES contracts": -2}]
+    app.selectbox[1].select(SLUG).run()
+    assert any("no lockbox run" in item.value for item in app.markdown)
 
 
 def test_trading_overview_is_default_page():

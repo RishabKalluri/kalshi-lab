@@ -114,7 +114,12 @@ def page(root: Path, data: Path):
             with st.expander("Promotion-gate readiness"):
                 st.caption("Evidence checks only — not authorization to trade. Live trading also requires an independent "
                            "audit and explicit approval.")
-                st.dataframe(pd.DataFrame(gates), hide_index=True, width="stretch")
+                st.dataframe(pd.DataFrame(gates).drop(columns="Gate blockers"), hide_index=True, width="stretch")
+                blockers = {row["Strategy"]: row["Gate blockers"] for row in gates}
+                selected = st.selectbox("Why a gate is blocked or unverified", blockers, index=None,
+                                        placeholder="Select a strategy")
+                if selected is not None:
+                    st.write(blockers[selected] if blockers[selected] != "—" else "Both evidence checks passed.")
 
         health = read_object(data.parent / "health.json") or {}
         checked = number(health.get("checked"))
