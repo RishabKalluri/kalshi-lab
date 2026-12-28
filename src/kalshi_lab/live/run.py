@@ -8,6 +8,7 @@ Touch <data>/KILL (default ~/kalshi-data/KILL) at any time to cancel everything 
 
 import argparse
 import logging
+import math
 import os
 import signal
 import time
@@ -67,6 +68,13 @@ class LiveEngine(Engine):
                  spots, tops)
 
 
+def _positive(value: str) -> float:
+    number = float(value)
+    if not math.isfinite(number) or number <= 0:
+        raise argparse.ArgumentTypeError("expected a positive finite number")
+    return number
+
+
 def main(argv=None, mode: str = "paper"):
     p = argparse.ArgumentParser(prog=f"kalshi-lab {mode}", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -79,6 +87,7 @@ def main(argv=None, mode: str = "paper"):
     p.add_argument("--max-position", type=float, default=500 if mode == "paper" else 20)
     p.add_argument("--max-order-qty", type=float, default=200 if mode == "paper" else 5)
     p.add_argument("--max-loss", type=float, default=250 if mode == "paper" else 25)
+    p.add_argument("--max-drawdown", type=_positive, help="halt at this dollar loss from peak equity")
     p.add_argument("--status-s", type=float, default=60)
     p.add_argument("--sizing", default=DEFAULT_SIZING, help="pct:P | fixed:N | risk:DOLLARS | kelly:FRACTION")
     p.add_argument("--bankroll", type=float, default=1000.0 if mode == "paper" else 100.0,
@@ -88,7 +97,21 @@ def main(argv=None, mode: str = "paper"):
     if mode == "live":
         p.add_argument("--confirm", action="store_true", help="required: acknowledge real orders will be sent")
         p.add_argument("--dry-run", action="store_true", help="log order requests instead of sending them")
+        p.add_argument("--canary", action="store_true", help="enforce one-contract and small-bankroll risk limits")
     a = p.parse_args(argv)
+    total_contracts = None
+    if mode == "live" and a.canary:
+        from ..promote import PromotionConfig
+        caps = PromotionConfig()
+        for name in ("max_order_qty", "max_position", "bankroll", "max_loss", "max_drawdown"):
+            value = getattr(a, name)
+            limit = getattr(caps, f"canary_{name}")
+            if value is not None and (not math.isfinite(value) or value <= 0):
+                p.error(f"--{name.replace('_', '-')} must be positive and finite in canary mode")
+            setattr(a, name, limit if value is None else min(value, limit))
+        a.sizing = caps.canary_sizing
+        # A binary contract can risk up to $1; count working orders across all markets as well.
+        total_contracts = a.bankroll
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
@@ -101,7 +124,8 @@ def main(argv=None, mode: str = "paper"):
         exch = SimExchange(latency_ms=a.latency_ms, fees=SeriesFees())  # per-series fee schedule, as in backtests
 
     strat = load_strategy(a.strategy)(**parse_params(a.param))
-    risk = RiskLimits(max_position=a.max_position, max_order_qty=a.max_order_qty, max_loss=a.max_loss)
+    risk = RiskLimits(max_position=a.max_position, max_order_qty=a.max_order_qty, max_loss=a.max_loss,
+                      max_drawdown=a.max_drawdown, max_total_contracts=total_contracts)
     source = LiveSource(a.series)
     data_root = Path(os.environ.get("KALSHI_DATA_ROOT", "~/kalshi-data/raw")).expanduser().parent
     sp = Path(a.strategy.split(":")[0])

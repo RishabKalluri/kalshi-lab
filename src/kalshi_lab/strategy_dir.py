@@ -129,17 +129,33 @@ def _digest(rec: dict) -> str:
 
 def ledger_runs(slug: str) -> list[dict]:
     p = LEDGER / f"{slug}.jsonl"
-    return [json.loads(line) for line in p.read_text().splitlines() if line.strip()] if p.exists() else []
+    return _read_ledger(p) if p.exists() else []
+
+
+def _read_ledger(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def _ledger_chain_ok(runs: list[dict]) -> bool:
+    prev = ""
+    for rec in runs:
+        if not isinstance(rec, dict) or rec.get("prev") != prev or rec.get("hash") != _digest(rec):
+            return False
+        prev = rec["hash"]
+    return True
 
 
 def ledger_ok(slug: str) -> bool:
     """True if the hash chain is intact."""
-    prev = ""
-    for rec in ledger_runs(slug):
-        if rec.get("prev") != prev or rec.get("hash") != _digest(rec):
-            return False
-        prev = rec["hash"]
-    return True
+    return _ledger_chain_ok(ledger_runs(slug))
+
+
+def read_verified_ledger(path: Path) -> list[dict]:
+    """Return the same ledger records that were checked, or raise if missing or invalid."""
+    runs = _read_ledger(path)
+    if not _ledger_chain_ok(runs):
+        raise ValueError(f"{path}: invalid ledger hash chain")
+    return runs
 
 
 def ledger_append(slug: str, rec: dict) -> dict:

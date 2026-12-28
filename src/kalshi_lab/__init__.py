@@ -7,6 +7,7 @@ COMMANDS = {
     "backtest": ("kalshi_lab.backtest", "main"),
     "paper": ("kalshi_lab.live.run", "paper"),           # server: run deploy/paper/<id>.json (systemd template)
     "live": ("kalshi_lab.live.run", "live"),
+    "promote": ("kalshi_lab.promote", "main"),
     "dashboard": ("kalshi_lab.dashboard.launch", "main"),
     "test": ("kalshi_lab.remote", "test"),          # laptop: sync + smoke on server + queue quick/full
     "jobs": ("kalshi_lab.remote", "jobs"),          # list background jobs (runs on the server)
